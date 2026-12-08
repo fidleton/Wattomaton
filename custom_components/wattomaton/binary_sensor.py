@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Wattomaton contributors
 """Binary sensor platform for integration_blueprint."""
 
 from __future__ import annotations

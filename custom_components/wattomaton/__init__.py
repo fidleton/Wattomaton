@@ -1,7 +1,4 @@
-"""
-Custom integration to integrate integration_blueprint with Home Assistant.
-
-"""
+"""Custom integration to integrate integration_blueprint with Home Assistant."""
 
 from __future__ import annotations
 

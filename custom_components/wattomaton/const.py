@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Wattomaton contributors
 """Constants for integration_blueprint."""
 
 from logging import Logger, getLogger

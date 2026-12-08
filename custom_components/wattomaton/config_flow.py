@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Wattomaton contributors
 """Adds config flow for Blueprint."""
 
 from __future__ import annotations

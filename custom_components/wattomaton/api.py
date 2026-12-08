@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Wattomaton contributors
 """Sample API Client."""
 
 from __future__ import annotations
