@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Wattomaton contributors
 """Custom integration to integrate integration_blueprint with Home Assistant."""
 
 from __future__ import annotations
