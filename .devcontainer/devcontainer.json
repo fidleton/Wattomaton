@@ -1,14 +1,11 @@
 {
   "name": "Wattomaton Home Assistant Integration",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": ".."
-  },
+  "image": "mcr.microsoft.com/devcontainers/python:3.14-trixie",
   "forwardPorts": [8123],
   "mounts": [
     "source=${localWorkspaceFolder}/custom_components,target=${containerWorkspaceFolder}/config/custom_components,type=bind"
   ],
-  "postCreateCommand": "python -m venv .venv && .venv/bin/python -m pip install --upgrade pip homeassistant zlib-ng isal",
+  "postCreateCommand": "python3 -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install -r requirements.txt",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -18,6 +15,18 @@
       "settings": {
         "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python"
       }
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers-extra/features/ffmpeg-apt-get:1": {},
+    "ghcr.io/devcontainers-extra/features/apt-get-packages:1": {
+      "packages": "curl,libturbojpeg0,ca-certificates,libpcap0.8t64"
+    },
+    "ghcr.io/devcontainers-extra/features/gh-release:1": {
+      "repo": "AlexxIT/go2rtc",
+      "binaryNames": "go2rtc",
+      "assetRegex": "linux_(amd64|arm64)$",
+      "version": "v1.11.0"
     }
   }
 }
