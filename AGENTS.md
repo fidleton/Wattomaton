@@ -1,5 +1,5 @@
 # AGENT directives
 
-* Use python3 instead of python
-* Implement regression tests before updating code
-* Add documentation to every piece of code explaining the logic
+* Stop executing commands if the session is not witin the devcontainer.
+* Implement regression tests when updating code.
+* Add documentation to every piece of code explaining the logic.
