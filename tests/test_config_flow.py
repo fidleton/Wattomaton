@@ -7,14 +7,14 @@ from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from custom_components.wattomaton.const import DOMAIN
 
 SOURCE_SELECTIONS = {
-    "price_entity_id": "sensor.zonneplan_next_hour_electricity_price",
+    "price_source": "zonneplan",
     "homewizard_ip_address": "192.0.2.10",
     "pv_forecast_source": "open_meteo",
 }
 
 
 async def test_user_flow_accepts_selected_sources(hass):
-    """The flow accepts Zonneplan, HomeWizard local API, and Open-Meteo sources."""
+    """The flow accepts the Zonneplan API, HomeWizard local API, and Open-Meteo."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": "user"},

@@ -122,29 +122,35 @@ tests are written. Continue at **2.2** to implement the tested flow.
 
 ### 2. Configuration flow
 
-- [x] **2.1** Add config-flow tests for selecting the Zonneplan price entity,
+- [x] **2.1** Add config-flow tests for selecting the Zonneplan quarter-hourly
+  API source,
   HomeWizard P1 local API address, and direct Open-Meteo PV forecast provider.
   Verify missing required selections are rejected.
 
-  **Selected sources:** price from a Zonneplan sensor, household-load input
-  read from the HomeWizard P1's local `/api/v1/data` endpoint, and PV forecast
-  by calling the Open-Meteo API directly. HomeWizard's endpoint exposes recent
-  measurements; P1 telegrams update every second, unlike the default HA entity
-  refresh interval of five seconds. The API's `active_power_w` is signed grid
-  power: positive means import and negative means export. It is not by itself
-  gross household load when PV/battery power is flowing. Open-Meteo site/PV-
-  system parameters and this power measurement's role need to be accounted for
-  before data normalization. See the
-  [HomeWizard API documentation](https://api-documentation.homewizard.com/docs/v1/measurement/).
-- [ ] **2.2** Add only those source selectors and persist the Zonneplan entity
-  ID, HomeWizard P1 IP address, and Open-Meteo provider selection. Verify the
-  submitted values are stored in the config entry.
+  **Selected sources:** day-ahead prices from Zonneplan's
+  `/api/consumer-prices/charts/electricity-quarter-hourly` API, household-load
+  input read from the HomeWizard P1's local `/api/v1/data` endpoint, and PV
+  forecast by calling the Open-Meteo API directly. Zonneplan's
+  `price_tax_included` value includes tax, handling fee, and VAT; it is the
+  import-price source, not automatically the export compensation. HomeWizard's
+  endpoint exposes recent measurements; P1 telegrams update every second,
+  unlike the default HA entity refresh interval of five seconds. The API's
+  `active_power_w` is signed grid power: positive means import and negative
+  means export. It is not by itself gross household load when PV/battery power
+  is flowing. Open-Meteo site/PV-system parameters and this power measurement's
+  role need to be accounted for before data normalization. See the
+  [HomeWizard API documentation](https://api-documentation.homewizard.com/docs/v1/measurement/)
+  and [Zonneplan quarter-hourly prices API](https://app-api.zonneplan.nl/api/consumer-prices/charts/electricity-quarter-hourly).
+- [ ] **2.2** Add only those source selectors and persist the Zonneplan price
+  provider, HomeWizard P1 IP address, and Open-Meteo provider selection. Verify
+  the submitted values are stored in the config entry.
 - [ ] **2.3** Add tests for battery capacity, SoC range, power limits, and
   efficiency settings. Verify invalid ranges and non-numeric values fail.
 - [ ] **2.4** Add the corresponding battery and grid settings to the form.
   Verify a valid configuration can be saved and reloaded.
-- [ ] **2.5** Add a test that import/export price meaning and local timezone
-  configuration are retained. Verify a saved entry preserves these values.
+- [ ] **2.5** Add a test that Zonneplan tax-included import pricing, separate
+  export compensation meaning, and local timezone configuration are retained.
+  Verify a saved entry preserves these values.
 
 ### 3. Input normalization and validation
 
@@ -340,3 +346,4 @@ Before continuing:
 | 2026-12-18 | Completed task 1.1: documented the available Python/test tooling and confirmed that no test suite exists yet. | `.venv/bin/python --version` -> Python 3.14.10; `.venv/bin/python -m pytest --version` -> No module named pytest; repository search found no tracked test files or test configuration. | Start task 1.2: add the smallest test layout and Home Assistant fixture; verify one trivial setup test passes. |
 | 2026-12-18 | Completed task 1.2: added pytest configuration, integrated Home Assistant fixtures, and one setup test. | `.venv/bin/python -m pytest -q tests/test_wattomaton.py` -> 1 passed; dependencies aligned at Home Assistant and pytest-homeassistant 2026.12.2. | Start task 1.3: add an aligned interval contract test with units and ambiguous-unit rejection. |
 | 2026-12-19 | Updated the HomeWizard P1 notes with its `active_power_w` sign convention: positive is import, negative is export. | User confirmed the sign convention; official API documentation lists `active_power_w` as the active usage measurement. | Preserve this sign when implementing input normalization; continue at task 2.2. |
+| 2026-12-19 | Updated the price-source contract to use Zonneplan's direct quarter-hourly API rather than a HA price entity. | The endpoint response provides interval start/end timestamps and separate `price_tax_included`/`price_tax_excluded` amounts; user confirmed the tax-included value includes tax, handling fee, and VAT. Export compensation remains a separate price input. | Persist the Zonneplan provider choice in task 2.2 and normalize its interval amounts in section 3. |
