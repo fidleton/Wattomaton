@@ -71,7 +71,7 @@ record the reason in the handoff log. For every code change, add or update the
 focused regression test first, run it to observe the expected failure, then
 implement the smallest change that makes it pass.
 
-**Current state:** Tasks **1.1–1.3** are complete. Continue at **1.4**.
+**Current state:** Tasks **1.1–1.4** are complete. Continue at **2.1**.
 
 ### 1. Test foundation and behavior contract
 
@@ -104,9 +104,20 @@ implement the smallest change that makes it pass.
   and household-load/PV energy in kWh. Unit-bearing names prevent accidental
   construction with ambiguous aliases such as `load` or `import_price`.
   Normalization and timestamp validation remain in section 3.
-- [ ] **1.4** Add a two-interval planning example where buying low and selling
-  high is profitable. Verify the expected charge-then-discharge result is
-  stated by a failing planner test before implementing the planner.
+- [x] **1.4** Add two-interval arbitrage examples for exporting energy and
+  covering high-price household load after charging at low import prices.
+  Verify the expected charge-then-discharge result is stated by a failing
+  planner test before implementing the planner.
+
+  **Planner behavior contract:** `tests/test_planner.py` covers two one-hour
+  cycles with a 1 kWh battery, 1 kW charge/discharge limits, 100% efficiency,
+  and a zero-kWh terminal target. In the export case, charging at €0.10/kWh
+  and exporting at €0.40/kWh earns €0.30. In the household-load case, charging
+  at €0.10/kWh avoids importing 1 kWh at €0.50/kWh, earning €0.40; the battery
+  serves the load, rather than exporting that energy. Both tests currently
+  assert battery dispatch, grid import/export, and estimated profit. They
+  currently fail because the planner is not implemented; this is intentional
+  until the optimizer work in section 5.
 
 ### 2. Configuration flow
 
@@ -309,6 +320,8 @@ Before continuing:
 |---|---|---|---|
 | 2026-12-18 | Initial requirements and staged plan recorded. No EMS implementation work has been completed yet. | Repository inspection: integration setup and config flow are placeholders; no tracked tests were found. | Start tracker item 1: define contracts and add focused tests. |
 | 2026-12-18 | Expanded the roadmap into small checkbox tasks with local verification criteria. No implementation tasks are complete. | Manual review; checked for trailing whitespace (documentation-only change). | Start task 1.1: inspect available test tooling and record the focused test command. |
+| 2026-12-19 | Completed task 1.4: added a failing two-interval arbitrage test contract without implementing the planner. | `.venv/bin/python -m pytest -q tests/test_planner.py` -> 1 failed as expected: `custom_components.wattomaton.planner` does not exist. The test specifies charge then discharge at 1 kW with expected profit €0.30. | Continue at task 2.1. The planner test remains intentionally failing until the optimizer is implemented in section 5. |
+| 2026-12-19 | Expanded task 1.4 to cover both export arbitrage and avoiding high-price household imports, with expected grid flows. | Parameterized cases specify either 1 kWh export for €0.30 profit or zero export while covering 1 kWh household load for €0.40 savings. The contract test remains expected to fail until the planner exists. | Continue at task 2.1; implement both cases during section 5. |
 | 2026-12-19 | Completed task 1.3: defined the immutable interval record and added contract tests for aligned fields and explicit units. | Test-first check: `.venv/bin/python -m pytest -q tests/test_models.py` failed during collection because the model did not exist; after implementation the same command -> 2 passed. `git diff --check` passed. | Start task 1.4: add the two-interval arbitrage example as a failing planner test. |
 | 2026-12-18 | Completed task 1.1: documented the available Python/test tooling and confirmed that no test suite exists yet. | `.venv/bin/python --version` -> Python 3.14.10; `.venv/bin/python -m pytest --version` -> No module named pytest; repository search found no tracked test files or test configuration. | Start task 1.2: add the smallest test layout and Home Assistant fixture; verify one trivial setup test passes. |
 | 2026-12-18 | Completed task 1.2: added pytest configuration, integrated Home Assistant fixtures, and one setup test. | `.venv/bin/python -m pytest -q tests/test_wattomaton.py` -> 1 passed; dependencies aligned at Home Assistant and pytest-homeassistant 2026.12.2. | Start task 1.3: add an aligned interval contract test with units and ambiguous-unit rejection. |
