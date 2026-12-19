@@ -71,7 +71,7 @@ record the reason in the handoff log. For every code change, add or update the
 focused regression test first, run it to observe the expected failure, then
 implement the smallest change that makes it pass.
 
-**Current state:** No implementation tasks are complete. Start at **1.1**.
+**Current state:** Tasks **1.1–1.3** are complete. Continue at **1.4**.
 
 ### 1. Test foundation and behavior contract
 
@@ -95,9 +95,15 @@ implement the smallest change that makes it pass.
   `homeassistant==2026.12.2` and `pytest-homeassistant==2026.12.2` together;
   the obsolete overlapping `pytest-homeassistant-custom-component` package is
   not used.
-- [ ] **1.3** Add a test describing one aligned interval record: timestamp,
+- [x] **1.3** Add a test describing one aligned interval record: timestamp,
   duration, import/export prices, load, and PV with units. Verify the test
   exposes the expected fields and rejects ambiguous units.
+
+  **Interval contract:** `IntervalRecord` is immutable. It carries a start
+  timestamp, `timedelta` duration, import/export prices per kWh, their currency,
+  and household-load/PV energy in kWh. Unit-bearing names prevent accidental
+  construction with ambiguous aliases such as `load` or `import_price`.
+  Normalization and timestamp validation remain in section 3.
 - [ ] **1.4** Add a two-interval planning example where buying low and selling
   high is profitable. Verify the expected charge-then-discharge result is
   stated by a failing planner test before implementing the planner.
@@ -303,5 +309,6 @@ Before continuing:
 |---|---|---|---|
 | 2026-12-18 | Initial requirements and staged plan recorded. No EMS implementation work has been completed yet. | Repository inspection: integration setup and config flow are placeholders; no tracked tests were found. | Start tracker item 1: define contracts and add focused tests. |
 | 2026-12-18 | Expanded the roadmap into small checkbox tasks with local verification criteria. No implementation tasks are complete. | Manual review; checked for trailing whitespace (documentation-only change). | Start task 1.1: inspect available test tooling and record the focused test command. |
+| 2026-12-19 | Completed task 1.3: defined the immutable interval record and added contract tests for aligned fields and explicit units. | Test-first check: `.venv/bin/python -m pytest -q tests/test_models.py` failed during collection because the model did not exist; after implementation the same command -> 2 passed. `git diff --check` passed. | Start task 1.4: add the two-interval arbitrage example as a failing planner test. |
 | 2026-12-18 | Completed task 1.1: documented the available Python/test tooling and confirmed that no test suite exists yet. | `.venv/bin/python --version` -> Python 3.14.10; `.venv/bin/python -m pytest --version` -> No module named pytest; repository search found no tracked test files or test configuration. | Start task 1.2: add the smallest test layout and Home Assistant fixture; verify one trivial setup test passes. |
 | 2026-12-18 | Completed task 1.2: added pytest configuration, integrated Home Assistant fixtures, and one setup test. | `.venv/bin/python -m pytest -q tests/test_wattomaton.py` -> 1 passed; dependencies aligned at Home Assistant and pytest-homeassistant 2026.12.2. | Start task 1.3: add an aligned interval contract test with units and ambiguous-unit rejection. |
