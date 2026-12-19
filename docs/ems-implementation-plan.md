@@ -71,7 +71,8 @@ record the reason in the handoff log. For every code change, add or update the
 focused regression test first, run it to observe the expected failure, then
 implement the smallest change that makes it pass.
 
-**Current state:** Tasks **1.1–1.4** are complete. Continue at **2.1**.
+**Current state:** Tasks **1.1–1.4** are complete, and 2.1 source-selection
+tests are written. Continue at **2.2** to implement the tested flow.
 
 ### 1. Test foundation and behavior contract
 
@@ -121,10 +122,23 @@ implement the smallest change that makes it pass.
 
 ### 2. Configuration flow
 
-- [ ] **2.1** Add config-flow tests for selecting price, household-load, and PV
-  forecast sources. Verify missing required selections are rejected.
-- [ ] **2.2** Add only those source selectors and persist their entity IDs.
-  Verify the submitted values are stored in the config entry.
+- [x] **2.1** Add config-flow tests for selecting the Zonneplan price entity,
+  HomeWizard P1 local API address, and direct Open-Meteo PV forecast provider.
+  Verify missing required selections are rejected.
+
+  **Selected sources:** price from a Zonneplan sensor, household-load input
+  read from the HomeWizard P1's local `/api/v1/data` endpoint, and PV forecast
+  by calling the Open-Meteo API directly. HomeWizard's endpoint exposes recent
+  measurements; P1 telegrams update every second, unlike the default HA entity
+  refresh interval of five seconds. The API's `active_power_w` is signed grid
+  power: positive means import and negative means export. It is not by itself
+  gross household load when PV/battery power is flowing. Open-Meteo site/PV-
+  system parameters and this power measurement's role need to be accounted for
+  before data normalization. See the
+  [HomeWizard API documentation](https://api-documentation.homewizard.com/docs/v1/measurement/).
+- [ ] **2.2** Add only those source selectors and persist the Zonneplan entity
+  ID, HomeWizard P1 IP address, and Open-Meteo provider selection. Verify the
+  submitted values are stored in the config entry.
 - [ ] **2.3** Add tests for battery capacity, SoC range, power limits, and
   efficiency settings. Verify invalid ranges and non-numeric values fail.
 - [ ] **2.4** Add the corresponding battery and grid settings to the form.
@@ -325,3 +339,4 @@ Before continuing:
 | 2026-12-19 | Completed task 1.3: defined the immutable interval record and added contract tests for aligned fields and explicit units. | Test-first check: `.venv/bin/python -m pytest -q tests/test_models.py` failed during collection because the model did not exist; after implementation the same command -> 2 passed. `git diff --check` passed. | Start task 1.4: add the two-interval arbitrage example as a failing planner test. |
 | 2026-12-18 | Completed task 1.1: documented the available Python/test tooling and confirmed that no test suite exists yet. | `.venv/bin/python --version` -> Python 3.14.10; `.venv/bin/python -m pytest --version` -> No module named pytest; repository search found no tracked test files or test configuration. | Start task 1.2: add the smallest test layout and Home Assistant fixture; verify one trivial setup test passes. |
 | 2026-12-18 | Completed task 1.2: added pytest configuration, integrated Home Assistant fixtures, and one setup test. | `.venv/bin/python -m pytest -q tests/test_wattomaton.py` -> 1 passed; dependencies aligned at Home Assistant and pytest-homeassistant 2026.12.2. | Start task 1.3: add an aligned interval contract test with units and ambiguous-unit rejection. |
+| 2026-12-19 | Updated the HomeWizard P1 notes with its `active_power_w` sign convention: positive is import, negative is export. | User confirmed the sign convention; official API documentation lists `active_power_w` as the active usage measurement. | Preserve this sign when implementing input normalization; continue at task 2.2. |
