@@ -141,7 +141,7 @@ tests are written. Continue at **2.2** to implement the tested flow.
   role need to be accounted for before data normalization. See the
   [HomeWizard API documentation](https://api-documentation.homewizard.com/docs/v1/measurement/)
   and [Zonneplan quarter-hourly prices API](https://app-api.zonneplan.nl/api/consumer-prices/charts/electricity-quarter-hourly).
-- [ ] **2.2** Add only those source selectors and persist the Zonneplan price
+- [x] **2.2** Add only those source selectors and persist the Zonneplan price
   provider, HomeWizard P1 IP address, and Open-Meteo provider selection. Verify
   the submitted values are stored in the config entry.
 - [ ] **2.3** Add tests for battery capacity, SoC range, power limits, and
