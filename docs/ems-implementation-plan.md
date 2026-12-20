@@ -29,7 +29,7 @@ times in Home Assistant's configured local timezone.
 | Battery state | Current state of charge (SoC) and usable capacity in kWh | Establishes the initial optimization state |
 | Battery limits | Minimum/maximum SoC, maximum charge/discharge power, and charge/discharge efficiency | Keeps the schedule physically feasible |
 | Battery controls | Writable charge/discharge power or mode, plus live SoC and battery-power feedback | Executes and verifies the plan |
-| Grid limits | Maximum import/export power and whether export is allowed; live grid-power feedback is strongly recommended | Prevents exceeding connection limits and verifies behavior |
+| Grid limit | One maximum grid power limit applied equally to import and export; live grid-power feedback is strongly recommended | Prevents exceeding the connection limit and verifies behavior |
 | Operating settings | SoC reserve/end target, local timezone, and a policy for stale or missing inputs | Avoids undesirable depletion and unsafe operation |
 
 Battery degradation cost per kWh of throughput is optional for operation but
@@ -141,13 +141,32 @@ tests are written. Continue at **2.2** to implement the tested flow.
   role need to be accounted for before data normalization. See the
   [HomeWizard API documentation](https://api-documentation.homewizard.com/docs/v1/measurement/)
   and [Zonneplan quarter-hourly prices API](https://app-api.zonneplan.nl/api/consumer-prices/charts/electricity-quarter-hourly).
-- [x] **2.2** Add only those source selectors and persist the Zonneplan price
+- [ ] **2.2** Add only those source selectors and persist the Zonneplan price
   provider, HomeWizard P1 IP address, and Open-Meteo provider selection. Verify
   the submitted values are stored in the config entry.
-- [ ] **2.3** Add tests for battery capacity, SoC range, power limits, and
+- [ ] **2.3** Add tests in the post-setup battery-add flow for battery capacity,
+  SoC range, power limits, and
   efficiency settings. Verify invalid ranges and non-numeric values fail.
-- [ ] **2.4** Add the corresponding battery and grid settings to the form.
-  Verify a valid configuration can be saved and reloaded.
+  **Battery setting contract:** capacity and power limits are positive; minimum
+  and maximum SoC are percentages in the inclusive 0-100 range, with minimum
+  strictly below maximum; charge and discharge efficiencies are fractions in
+  the exclusive 0-1 and inclusive 1 range. These tests belong in
+  `tests/test_battery_flow.py` and should start from an existing config entry's
+  options flow.
+- [ ] **2.4** Add one shared maximum grid-power setting to the initial config
+  flow; apply it equally to import and export, with no separate export-enable
+  setting. Add a user-triggered, provider-neutral battery-add flow after initial
+  setup. Let users select a supported battery provider/model, then delegate
+  discovery, connection, device capabilities, and control to a provider-specific
+  adapter behind a shared battery interface used by the planner. Implement the
+  Zendure SolarFlow 3000 Mix AC+ through the
+  [ZenSDK local API](https://github.com/Zendure/zenSDK) as the first adapter.
+  Persist provider/model and per-battery capacity, minimum/maximum SoC,
+  charge/discharge power limits, and efficiencies; validate shared constraints
+  plus provider-specific hardware limits, then register each battery as a Home
+  Assistant device. Adding another supported battery API should require a new
+  adapter, not changes to the planner. Verify the initial configuration and a
+  battery's settings can each be saved and loaded.
 - [ ] **2.5** Add a test that Zonneplan tax-included import pricing, separate
   export compensation meaning, and local timezone configuration are retained.
   Verify a saved entry preserves these values.
