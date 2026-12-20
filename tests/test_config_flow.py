@@ -10,11 +10,12 @@ SOURCE_SELECTIONS = {
     "price_source": "zonneplan",
     "homewizard_ip_address": "192.0.2.10",
     "pv_forecast_source": "open_meteo",
+    "max_grid_power_kw": 5.0,
 }
 
 
 async def test_user_flow_accepts_selected_sources(hass):
-    """The flow accepts the Zonneplan API, HomeWizard local API, and Open-Meteo."""
+    """The flow stores its selected providers and one shared grid power limit."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": "user"},
@@ -29,6 +30,52 @@ async def test_user_flow_accepts_selected_sources(hass):
     assert result["data"] == SOURCE_SELECTIONS
     config_entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert config_entry.data == SOURCE_SELECTIONS
+
+
+async def test_user_flow_offers_one_shared_grid_power_setting(hass):
+    """The form exposes one grid limit without import/export-specific toggles."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "user"},
+    )
+
+    field_names = {key.schema for key in result["data_schema"].schema}
+    assert field_names == set(SOURCE_SELECTIONS)
+
+
+async def test_user_flow_rejects_zero_grid_power(hass):
+    """A zero shared import/export power limit is not a valid maximum."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "user"},
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={**SOURCE_SELECTIONS, "max_grid_power_kw": 0},
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"max_grid_power_kw": "invalid_grid_power"}
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+@pytest.mark.parametrize("invalid_value", [-0.1, "not-a-number"])
+async def test_user_flow_rejects_invalid_grid_power_values(hass, invalid_value):
+    """The grid power limit must be numeric and cannot be negative."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "user"},
+    )
+
+    with pytest.raises(InvalidData) as error:
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            user_input={**SOURCE_SELECTIONS, "max_grid_power_kw": invalid_value},
+        )
+
+    assert error.value.path == ["max_grid_power_kw"]
+    assert "max_grid_power_kw" in error.value.schema_errors
 
 
 @pytest.mark.parametrize(

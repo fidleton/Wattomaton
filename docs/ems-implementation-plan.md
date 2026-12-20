@@ -144,18 +144,17 @@ tests are written. Continue at **2.2** to implement the tested flow.
 - [x] **2.2** Add only those source selectors and persist the Zonneplan price
   provider, HomeWizard P1 IP address, and Open-Meteo provider selection. Verify
   the submitted values are stored in the config entry.
-- [ ] **2.3** Add tests in the post-setup battery-add flow for battery capacity,
+- [x] **2.3** Add tests in the post-setup battery-add flow for battery capacity,
   SoC range, power limits, and
   efficiency settings. Verify invalid ranges and non-numeric values fail.
   **Battery setting contract:** capacity and power limits are positive; minimum
   and maximum SoC are percentages in the inclusive 0-100 range, with minimum
   strictly below maximum; charge and discharge efficiencies are fractions in
-  the exclusive 0-1 and inclusive 1 range. These tests belong in
-  `tests/test_battery_flow.py` and should start from an existing config entry's
-  options flow.
-- [ ] **2.4** Add one shared maximum grid-power setting to the initial config
+  the exclusive 0-1 and inclusive 1 range. 
+- [x] **2.4** Add one shared maximum grid-power setting to the initial config
   flow; apply it equally to import and export, with no separate export-enable
-  setting. Add a user-triggered, provider-neutral battery-add flow after initial
+  setting. 
+- [ ] **2.5** Add a user-triggered, provider-neutral battery-add flow after initial
   setup. Let users select a supported battery provider/model, then delegate
   discovery, connection, device capabilities, and control to a provider-specific
   adapter behind a shared battery interface used by the planner. Implement the
@@ -167,7 +166,7 @@ tests are written. Continue at **2.2** to implement the tested flow.
   Assistant device. Adding another supported battery API should require a new
   adapter, not changes to the planner. Verify the initial configuration and a
   battery's settings can each be saved and loaded.
-- [ ] **2.5** Add a test that Zonneplan tax-included import pricing, separate
+- [ ] **2.6** Add a test that Zonneplan tax-included import pricing, separate
   export compensation meaning, and local timezone configuration are retained.
   Verify a saved entry preserves these values.
 

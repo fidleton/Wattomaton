@@ -6,9 +6,13 @@
         "data": {
           "price_source": "Electricity price provider",
           "homewizard_ip_address": "HomeWizard P1 IP address",
-          "pv_forecast_source": "PV forecast provider"
+          "pv_forecast_source": "PV forecast provider",
+          "max_grid_power_kw": "Maximum grid power"
         }
       }
+    },
+    "error": {
+      "invalid_grid_power": "Maximum grid power must be greater than zero."
     }
   },
   "selector": {
