@@ -27,6 +27,8 @@ async def test_user_flow_accepts_selected_sources(hass):
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == SOURCE_SELECTIONS
+    config_entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert config_entry.data == SOURCE_SELECTIONS
 
 
 @pytest.mark.parametrize(
