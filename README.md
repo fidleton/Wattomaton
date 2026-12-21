@@ -10,6 +10,14 @@ In HACS, add `fidleton/Wattomaton` as a custom repository of type **Integration*
 Install Wattomaton, restart Home Assistant, then add it from
 **Settings > Devices & services > Add integration**.
 
+## Adding a battery
+
+Open Wattomaton under **Settings > Devices & services**, choose **Configure**,
+and submit the provider, model, local API address, and battery settings. The
+integration verifies the device report, saves its settings, and registers the
+battery in Home Assistant's device registry. Its provider adapter exposes
+normalized status and power-control methods for Wattomaton's planner.
+
 ## Development
 
 Open this repository in the `.devcontainer` with Visual Studio Code and

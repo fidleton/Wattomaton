@@ -158,9 +158,7 @@ tests are written. Continue at **2.2** to implement the tested flow.
 - [x] **2.5** Add a test that Zonneplan tax-included import pricing, separate
   export compensation meaning, and local timezone configuration are retained.
   Verify a saved entry preserves these values.
-- [ ] **2.6** Move the initial config setting to a settings tab on the dashboard for this integration.  
- So that no initial configuration has to be done when installing the integration
-- [ ] **2.7** Add a user-triggered, provider-neutral battery-add flow to a devices tab  
+- [x] **2.6** Add a user-triggered, provider-neutral battery-add flow to a devices tab
  on the dashboard of this integration.  
   Let users select a supported battery provider/model, then delegate
   discovery, connection, device capabilities, and control to a provider-specific
