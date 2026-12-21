@@ -131,8 +131,9 @@ tests are written. Continue at **2.2** to implement the tested flow.
   `/api/consumer-prices/charts/electricity-quarter-hourly` API, household-load
   input read from the HomeWizard P1's local `/api/v1/data` endpoint, and PV
   forecast by calling the Open-Meteo API directly. Zonneplan's
-  `price_tax_included` value includes tax, handling fee, and VAT; it is the
-  import-price source, not automatically the export compensation. HomeWizard's
+  `price_tax_included` value includes tax, handling fee, and VAT, and is used
+  for import pricing; `price_tax_excluded` is the distinct export-compensation
+  value. HomeWizard's
   endpoint exposes recent measurements; P1 telegrams update every second,
   unlike the default HA entity refresh interval of five seconds. The API's
   `active_power_w` is signed grid power: positive means import and negative
@@ -154,7 +155,7 @@ tests are written. Continue at **2.2** to implement the tested flow.
 - [x] **2.4** Add one shared maximum grid-power setting to the initial config
   flow; apply it equally to import and export, with no separate export-enable
   setting. 
-- [ ] **2.5** Add a test that Zonneplan tax-included import pricing, separate
+- [x] **2.5** Add a test that Zonneplan tax-included import pricing, separate
   export compensation meaning, and local timezone configuration are retained.
   Verify a saved entry preserves these values.
 - [ ] **2.6** Move the initial config setting to a settings tab on the dashboard for this integration.  
@@ -369,4 +370,4 @@ Before continuing:
 | 2026-12-18 | Completed task 1.1: documented the available Python/test tooling and confirmed that no test suite exists yet. | `.venv/bin/python --version` -> Python 3.14.10; `.venv/bin/python -m pytest --version` -> No module named pytest; repository search found no tracked test files or test configuration. | Start task 1.2: add the smallest test layout and Home Assistant fixture; verify one trivial setup test passes. |
 | 2026-12-18 | Completed task 1.2: added pytest configuration, integrated Home Assistant fixtures, and one setup test. | `.venv/bin/python -m pytest -q tests/test_wattomaton.py` -> 1 passed; dependencies aligned at Home Assistant and pytest-homeassistant 2026.12.2. | Start task 1.3: add an aligned interval contract test with units and ambiguous-unit rejection. |
 | 2026-12-19 | Updated the HomeWizard P1 notes with its `active_power_w` sign convention: positive is import, negative is export. | User confirmed the sign convention; official API documentation lists `active_power_w` as the active usage measurement. | Preserve this sign when implementing input normalization; continue at task 2.2. |
-| 2026-12-19 | Updated the price-source contract to use Zonneplan's direct quarter-hourly API rather than a HA price entity. | The endpoint response provides interval start/end timestamps and separate `price_tax_included`/`price_tax_excluded` amounts; user confirmed the tax-included value includes tax, handling fee, and VAT. Export compensation remains a separate price input. | Persist the Zonneplan provider choice in task 2.2 and normalize its interval amounts in section 3. |
+| 2026-12-19 | Updated the price-source contract to use Zonneplan's direct quarter-hourly API rather than a HA price entity. | The endpoint response provides interval start/end timestamps and separate `price_tax_included`/`price_tax_excluded` amounts; user confirmed the tax-included value includes tax, handling fee, and VAT. `price_tax_excluded` is the export-compensation value. | Persist the Zonneplan provider choice in task 2.2 and normalize its interval amounts in section 3. |

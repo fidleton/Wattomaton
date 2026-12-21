@@ -27,9 +27,36 @@ async def test_user_flow_accepts_selected_sources(hass):
     )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == SOURCE_SELECTIONS
+    expected_entry_data = {
+        **SOURCE_SELECTIONS,
+        "import_price_field": "price_tax_included",
+        "export_compensation_source": "price_tax_excluded",
+        "time_zone": hass.config.time_zone,
+    }
+
+    assert result["data"] == expected_entry_data
     config_entry = hass.config_entries.async_entries(DOMAIN)[0]
-    assert config_entry.data == SOURCE_SELECTIONS
+    assert config_entry.data == expected_entry_data
+
+
+async def test_user_flow_retains_price_semantics_and_local_timezone(hass):
+    """The saved entry preserves tariff meaning and Home Assistant's local zone."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "user"},
+    )
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input=SOURCE_SELECTIONS,
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    config_entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert config_entry.data["import_price_field"] == "price_tax_included"
+    assert config_entry.data["export_compensation_source"] == "price_tax_excluded"
+    assert config_entry.data["time_zone"] == "Europe/Amsterdam"
 
 
 async def test_user_flow_offers_one_shared_grid_power_setting(hass):

@@ -43,7 +43,13 @@ class WattomatonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     data_schema=data_schema,
                     errors={"max_grid_power_kw": "invalid_grid_power"},
                 )
-            return self.async_create_entry(title="Wattomaton", data=user_input)
+            entry_data = {
+                **user_input,
+                "import_price_field": "price_tax_included",
+                "export_compensation_source": "price_tax_excluded",
+                "time_zone": self.hass.config.time_zone,
+            }
+            return self.async_create_entry(title="Wattomaton", data=entry_data)
 
         return self.async_show_form(
             step_id="user",
