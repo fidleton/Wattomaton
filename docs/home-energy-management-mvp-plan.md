@@ -29,8 +29,9 @@ actuator that shifts energy between PV, the home, and the grid.
   estimate PV production.
 - Select Home Assistant entities for household import/export, live PV
   production, aggregate household consumption history, and battery telemetry
-  where needed. Use the battery-reported minimum SOC reserve as the default
-  reserve.
+  where needed. Select the HomeWizard P1 L1/L2/L3 active-power entities and
+  configure import/export power caps for each phase. Use the battery-reported
+  minimum SOC reserve as the default reserve.
 - Build the household-load forecast from Home Assistant Recorder/Energy
   Dashboard history; setup does not require a separate future-load forecast
   entity.
@@ -38,13 +39,16 @@ actuator that shifts energy between PV, the home, and the grid.
   format. Verify the Zonneplan response and its mapping to effective import
   and export prices before enabling dispatch.
 - Build and refresh a 24-hour battery schedule from price, PV, household-load,
-  and battery data.
+  battery, and per-phase grid data. Infer the battery's connected phase from
+  naturally occurring battery power changes and the corresponding P1 phase
+  readings.
 - Show current inputs, planned charge/discharge, expected energy cost, and
   control status as Home Assistant entities.
 - Allow the user to pause and resume automatic control without removing the
   integration.
 - Respect battery limits and fall back safely when required inputs or device
-  communication are unavailable.
+  communication are unavailable. Until the battery phase is detected, cap
+  discharge at 800 W and allow charging up to the battery's normal limits.
 
 ### Deferred
 
@@ -63,18 +67,22 @@ actuator that shifts energy between PV, the home, and the grid.
 2. The config flow discovers or configures a supported Zendure battery,
    collects its local connection details and relevant Home Assistant input
    entities, including the recorded aggregate household-consumption source,
-   and sets up the Zonneplan price source. If an HA PV forecast entity is not
+   the HomeWizard P1 phase power entities and per-phase import/export caps, and
+   sets up the Zonneplan price source. If an HA PV forecast entity is not
    selected, it also collects the location and PV system details needed to
    estimate output from Open-Meteo solar-radiation forecasts. It validates
-   history coverage, units, timestamps, and required price coverage before
-   enabling automatic control.
+   history coverage, units, timestamps, phase data, and required price coverage
+   before enabling automatic control. Phase detection uses passive
+   observations; no calibration power command is issued.
 3. Wattomaton creates a device and entities for battery telemetry, the active
    plan, expected cost, and control state. Configuration can be changed through
    the integration's options flow.
 4. An **Automatic control** switch pauses or resumes dispatch while leaving
    monitoring available. It starts off; setup commands the battery to idle with
    zero charge/discharge power. The user must explicitly enable control after
-   setup validation.
+   setup validation. While the phase is unknown, discharge is limited to 800 W
+   and charging may use the normal battery limits; once detected, the
+   configured phase caps apply to both directions.
 5. Disabling the config entry in Home Assistant stops Wattomaton's polling and
   control tasks. Before unload or removal, Wattomaton sends an idle command
   with zero charge/discharge power. If the device rejects the command or is
@@ -100,13 +108,17 @@ from device and data-source details:
 
 - **Config flow and options:** collect Zendure device settings and relevant
   entity IDs, time zone, price currency, operating limits, the user's control
-  choice, and the battery-specific wear-calculator inputs. Prefill values from
-  the adapter when the device reports them, then show the user the values and
-  calculation basis. Zonneplan is the initial built-in price provider.
+  choice, the HomeWizard P1 L1/L2/L3 active-power entities, per-phase import
+  and export caps, and the battery-specific wear-calculator inputs. Prefill
+  values from the adapter when the device reports them, then show the user the
+  values and calculation basis. Zonneplan is the initial built-in price
+  provider.
 - **Input adapters:** normalize Home Assistant entity states and attributes
   plus Zonneplan and optional Open-Meteo API responses into timestamped prices,
-  PV/load forecasts, and live telemetry. Validate missing values, units, stale
-  data, duplicate intervals, and daylight-saving time transitions.
+  PV/load forecasts, and live telemetry. Normalize battery power as positive
+  for discharge and negative for charge; normalize P1 phase power as positive
+  for grid import and negative for export. Validate missing values, units,
+  stale data, duplicate intervals, and daylight-saving time transitions.
 - **Household-load forecast:** read recorded aggregate consumption from Home
   Assistant Recorder/Energy Dashboard history and build a simple next-day
   profile. Use the median for matching weekday/time slots over the latest 28
@@ -125,9 +137,23 @@ from device and data-source details:
   the [Zendure zenSDK local-control reference](https://github.com/Zendure/zenSDK).
   The minimum SOC reserve default comes from the battery entity/report when
   available; do not silently substitute a hard-coded reserve if it is absent.
+- **Phase detector and limits:** passively infer the battery phase from
+  timestamp-aligned changes in normalized battery power and HomeWizard P1
+  active power on L1/L2/L3. Use repeated observations and report the phase as
+  unknown when evidence is insufficient or ambiguous. Per-phase import/export
+  caps apply after detection. While phase is unknown, limit discharge to 800 W
+  and permit charging up to normal battery limits. Recheck fresh P1 readings
+  before dispatch; invalidate and re-detect after a battery telemetry
+  interruption or restart, and if continued observations indicate a phase
+  change. If P1 readings are missing or stale, use the existing safe pause and
+  idle behavior.
 - **Planner:** operate on normalized interval records and return a schedule
-  with expected costs and the assumptions used. It must not call Home
-  Assistant services or device APIs directly.
+  with expected costs, per-phase cap constraints, and the assumptions used. It
+  must not call Home Assistant services or device APIs directly. For a detected
+  phase, calculate projected grid power as `phase_grid_power_w -
+  battery_power_w` and constrain it between the configured negative export cap
+  and positive import cap. While phase is unknown, apply the 800 W discharge
+  ceiling and normal battery charging limits instead.
 - **Coordinator:** refresh inputs, recompute at interval boundaries and when
   material inputs change, persist/recover configuration, and dispatch the
   current setpoint through the adapter.
@@ -153,6 +179,20 @@ buy/sell prices, currency, and interval timing consistently.
   using these as model defaults. See the [product page](https://www.zendure.nl/products/solarflow-3000-mix-ac),
   [user manual](https://cdn.shopify.com/s/files/1/0722/0956/3903/files/SolarFlow_3000_Mix_AC__User_Manuel_EN_DE_FR_NL_20260524_removed.pdf?v=1779688169),
   and [zenSDK supported products](https://github.com/Zendure/zenSDK).
+- **Grid phase telemetry — HomeWizard P1 through Home Assistant.** Select the
+  existing HomeWizard integration's L1/L2/L3 active-power entities; do not add
+  a separate direct meter connection. Home Assistant documents these readings
+  in watts, with negative values when power is generated
+  ([HomeWizard integration](https://www.home-assistant.io/integrations/homewizard/)).
+  Require user-configured import and export caps for each phase. Detect the
+  battery's phase passively by correlating repeated, timestamp-aligned battery
+  power changes with the inverse change in one phase's grid power. Never guess
+  a phase from a single or ambiguous observation. A phase change after moving
+  the plug must be detected from subsequent readings; phase limits are
+  re-applied after the mapping is confirmed. Zendure documents Smart CT
+  operation with selected individual or all three phases
+  ([Smart CT guidance](https://support.zendure.com/portal/en/kb/articles/how-to-use-smart-ct-mode));
+  HME-05 must verify the selected model's measured response.
 - **Prices — Zonneplan.** Fetch quarter-hourly electricity data from
   [`/api/consumer-prices/charts/electricity-quarter-hourly`](https://app-api.zonneplan.nl/api/consumer-prices/charts/electricity-quarter-hourly).
   The published response example contains `data.chart.series.prices`, with
@@ -253,6 +293,14 @@ converted safely around daylight-saving changes. Use the minimum SOC reserve
 reported by the Zendure reserve-setting entity/report as the default lower
 bound for the schedule.
 
+For phase-aware dispatch, use the latest fresh HomeWizard P1 L1/L2/L3 readings
+and the inferred battery phase. Once the phase is known, cap each target so the
+projected power on that phase remains within its configured import and export
+limits, then recheck the readings immediately before dispatch. Until the phase
+is known, cap discharge at 800 W and allow charging up to the battery's normal
+limits. If the P1 phase readings are missing or stale, pause control and
+request idle. Do not issue a calibration power command to identify the phase.
+
 Use the calculated wear rate in currency per delivered AC kWh. For each
 discharge interval, add `discharge_energy_ac_kWh * wear_cost_per_delivered_kWh`
 once. Account for RTE separately in the energy balance and tariff cost: one
@@ -277,6 +325,13 @@ implementation, but the MVP should provide equivalents of:
 - **Automatic control** (`switch`): enable or pause schedule dispatch.
 - **Battery state of charge** (`sensor`): live normalized percentage.
 - **Battery power** (`sensor`): live signed charge/discharge power.
+- **Grid power by phase** (`sensor`, L1/L2/L3): live signed HomeWizard P1
+  active power in watts; negative values indicate generation/export.
+- **Detected battery phase** (`sensor`): L1, L2, L3, or unknown, with detection
+  status and the latest observation time.
+- **Per-phase power limits** (`sensor` or plan attributes): configured import
+  and export caps and the currently effective battery power bound for each
+  phase.
 - **Household load forecast** (`sensor`): estimated consumption for the next
   interval, with the historical window and source resolution available as
   attributes.
@@ -314,27 +369,37 @@ household data in this file.
   timestamp/time-zone behavior, the Zonneplan response mapping, Zendure
   capabilities, Open-Meteo solar-radiation units/resolution and PV system
   assumptions, Recorder history input and resolution, load-profile window,
-  15-minute control interval, and zero-power idle command.
+  HomeWizard P1 phase-power sign and freshness behavior, per-phase caps,
+  normalized battery-power sign, passive phase-inference evidence/confidence
+  rules, 800 W unknown-phase discharge limit, normal-limit charging while the
+  phase is unknown, 15-minute control interval, and zero-power idle command.
   Record the SolarFlow 3000 Mix AC+ (ZDA2601) firmware available for development
   and confirm its property/limit mapping. Confirm how the Zonneplan data
   supplies effective import and export rates. Define the degradation-cost
   inputs, calculation, units, and missing-data behavior from the calculator
   section. Add representative fixtures, including negative prices, missing
-  intervals, and daylight-saving transitions for both price and weather data.
+  intervals, daylight-saving transitions for price/weather data, and repeated,
+  ambiguous, stale, and phase-changing battery/P1 power observations.
   **Done when:** the contract and fixture examples are committed and every
   field has a unit and validation rule.
 
 - [ ] **HME-02 — Make the integration discoverable and installable.** Replace
   the placeholder setup with a valid `wattomaton` config entry flow and unload
   path. Add the minimum translations, manifest metadata, and tests for setup,
-  duplicate entries, and unload. **Done when:** tests pass and, in the
+  duplicate entries, and unload. Add the test-only simulated battery and
+  controllable HomeWizard P1 phase fixtures here so later stages can be checked
+  without real hardware; never expose the simulator as a production provider.
+  **Done when:** tests pass and, in the
   development Home Assistant UI, Wattomaton appears under **Add integration**,
-  can be added, survives a restart, and can be removed without startup errors.
+  can be added with the simulator, survives a restart, shows test battery/P1
+  entities, and can be removed without startup errors.
 
 - [ ] **HME-03 — Configure and validate inputs.** Implement the Zonneplan
   quarter-hour price adapter and optional Open-Meteo PV forecast adapter, plus
   normalization for prices, historical household consumption, derived load
-  forecasts, live home/PV measurements, and Zendure telemetry. Verify
+  forecasts, live home/PV measurements, Zendure telemetry, and HomeWizard P1
+  L1/L2/L3 power. Configure per-phase import/export caps and passively infer the
+  battery phase from repeated, timestamp-aligned power changes. Verify
   import/export price mapping instead of treating one rate as both. Validate
   PV configuration and irradiance conversion, preserve source resolution, and
   test DST conversion. Reject or clearly report bad units, stale data, gaps,
@@ -342,37 +407,44 @@ household data in this file.
   **Done when:** fixtures cover valid and invalid inputs, including Recorder
   five-minute/hourly statistics and both quarter-hour/hourly solar data, and
   the installed development integration shows its history-derived load
-  forecast and a useful waiting/error state for invalid data.
+  forecast, L1/L2/L3 readings, detected or unknown phase status, and a useful
+  waiting/error state for invalid data.
 
 - [ ] **HME-04 — Implement and verify the planner.** Build a deterministic
   rolling-horizon planner with battery efficiency, the calculated or
-  overridden degradation cost, power and state-of-charge limits, and no
+  overridden degradation cost, power and state-of-charge limits, per-phase
+  import/export caps after phase detection, the 800 W discharge ceiling while
+  the phase is unknown, normal battery-limit charging while unknown, and no
   simultaneous charging/discharging. **Done when:** tests cover historical
   weekday/hour load-profile generation, hourly-to-quarter-hour allocation,
   insufficient history, the wear-cost formula, units, invalid/missing inputs,
   RTE handling, and one-time accounting of wear on delivered energy; the
-  installed integration displays calculated load and wear forecasts plus the
-  expected plan for fixtures with known answers.
+  installed integration displays calculated load and wear forecasts, detected
+  and unknown phase cases, and expected plans for fixtures with known answers.
 
 - [ ] **HME-05 — Connect the first battery adapter.** Implement and validate
   telemetry and bounded setpoint commands for the SolarFlow 3000 Mix AC+
   (ZDA2601), using the [zenSDK local-control reference](https://github.com/Zendure/zenSDK)
   and confirming model-specific API support. Read the battery-reported reserve
   setting for the default SOC floor and verify the device's zero-power idle
-  command. Add an adapter test double or local
-  simulator matching the ZDA2601 protocol so the Home Assistant UI flow can be
-  exercised without hardware; do not expose the simulator as a production
-  provider.
+  command. Validate passive phase inference from measured battery and P1 power
+  changes while charging and discharging, and verify re-detection after the
+  battery is moved to another phase. The test-only simulator was introduced in
+  HME-02 and remains the routine Home Assistant test path.
   **Done when:** adapter tests prove the command bounds and reserve mapping,
-  and the development integration can configure the simulator, display its
-  telemetry, and issue a recorded test command. Validate the real adapter
-  against the selected Zendure battery before claiming hardware support.
+  phase response is verified on hardware, and the development integration can
+  configure the simulator, display telemetry, and issue a recorded test
+  command. Validate the real adapter against the selected Zendure battery
+  before claiming hardware support.
 
 - [ ] **HME-06 — Add scheduling, pause/resume, and safe failure behavior.**
   Replan on interval boundaries and relevant input changes, persist the
   explicit control choice, and handle entry disable/unload and restart. Add
   tests proving that pause/disable sends zero charge/discharge power, no
-  scheduled target follows the idle command, and unload cancels work. **Done
+  scheduled target follows the idle command, unload cancels work, unknown-phase
+  discharge never exceeds 800 W, normal-limit charging remains available while
+  phase is unknown, detected-phase targets respect the matching cap, and stale
+  P1 readings cause safe pause/idle. **Done
   when:** in the installed development integration, enabling control dispatches
   a fixture-backed bounded setpoint; pausing keeps monitoring and commands the
   battery to idle; setup/restart while control is off also commands idle;
@@ -383,6 +455,8 @@ household data in this file.
   battery, expected-cost, and status entities plus actionable setup/runtime
   errors. Add options for replacement investment, usable capacity, RTE, cycle
   life, and EOL SOH, with the calculated wear rate and assumptions visible.
+  Expose L1/L2/L3 readings, detected/unknown phase, configured phase caps, and
+  the reason and time for phase detection or invalidation.
   Explain the recorded aggregate consumption source and how Home Assistant
   history is used to estimate future household load.
   Explain the optional Open-Meteo location, PV system settings, and
@@ -396,10 +470,12 @@ household data in this file.
   source and API limitations, Open-Meteo PV forecasting and required system
   settings, history-derived household-load forecasting, source entity formats,
   setup, pause, recovery, degradation-cost calculator inputs/assumptions, and
-  known device limits. **Done when:** a clean
+  known device limits, HomeWizard P1 entity selection, passive phase detection,
+  per-phase caps, and the 800 W interim discharge rule. **Done when:** a clean
   Home Assistant instance installs Wattomaton from the HACS custom repository,
-  adds it through the UI, completes the simulated end-to-end scenario, and
-  passes disable/re-enable/restart checks. Record the Home Assistant version
+  adds it through the UI, completes the simulated end-to-end scenario including
+  phase detection/change and interim unknown-phase limits, and passes
+  disable/re-enable/restart checks. Record the Home Assistant version
   and evidence. Separately record the real-battery validation before describing
   the selected adapter as hardware-validated.
 
@@ -451,6 +527,11 @@ repeat them.
   expected-cost and status entities.
 - The planner accounts for buy price, sell price, PV, aggregate load, battery
   efficiency, power limits, state-of-charge bounds, and degradation cost.
+- The planner uses HomeWizard P1 L1/L2/L3 readings and user-configured
+  per-phase import/export caps after passively detecting the battery's phase.
+  While phase is unknown, battery discharge is limited to 800 W and charging
+  remains bounded by the battery's normal limits. Missing or stale P1 phase
+  readings pause control and request idle.
 - The user can enter battery-specific replacement investment, capacity, RTE,
   cycle-life, and EOL SOH inputs; Wattomaton calculates and displays wear cost
   per delivered AC kWh with its assumptions.
@@ -475,15 +556,20 @@ repeat them.
   stale plan as an active setpoint.
 - Tests cover planner constraints and objective, input validation, config
   flow, pause/resume, idle-on-pause/unload, entry unload, and adapter command
-  bounds. A simulated battery and price/forecast fixtures are sufficient for
-  routine regression testing; hardware validation is required for the first
-  adapter.
+  bounds, phase inference, phase changes, per-phase cap enforcement, and
+  unknown-phase interim limits. The simulated battery and controllable P1
+  fixtures are available from HME-02 for routine Home Assistant regression
+  checks; hardware validation is required for the first adapter.
 
 ## Known decisions before implementation
 
 - The SolarFlow 3000 Mix AC+ (ZDA2601) is the selected first model. Its exact
   firmware and compatibility with the current zenSDK local API remain to be
   verified against hardware.
+- Phase detection remains unknown until repeated, unambiguous power evidence
+  is observed. HME-01 freezes the evidence/confidence rules, and HME-05
+  validates them against real battery and HomeWizard P1 readings. No active
+  calibration power command is used.
 
 The SOC reserve default is the value exposed by the Zendure battery entity.
 HME-01 records tested firmware and verifies whether the Zonneplan endpoint
