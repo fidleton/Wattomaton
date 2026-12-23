@@ -1,5 +1,5 @@
 # AGENT directives
 
 * Implement regression tests when updating code.
-* Add documentation to every piece of code explaining the logic.
+* Add documentation in the code explaining the logic
 
