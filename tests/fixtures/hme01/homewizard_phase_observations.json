@@ -1,0 +1,43 @@
+{
+  "fixture_kind": "synthetic_contract_example",
+  "battery_power_sign": "positive_discharge_negative_charge",
+  "p1_power_sign": "positive_import_negative_export",
+  "phase_caps_w": {
+    "L1": {"import": 3000, "export": 2500},
+    "L2": {"import": 3000, "export": 2500},
+    "L3": {"import": 3000, "export": 2500}
+  },
+  "detected_l2_events": [
+    {"at": "2026-01-05T10:00:00Z", "battery_w": 0, "l1_w": 420, "l2_w": 510, "l3_w": 380},
+    {"at": "2026-01-05T10:00:10Z", "battery_w": 250, "l1_w": 420, "l2_w": 260, "l3_w": 380},
+    {"at": "2026-01-05T10:02:00Z", "battery_w": 0, "l1_w": 400, "l2_w": 500, "l3_w": 390},
+    {"at": "2026-01-05T10:02:10Z", "battery_w": -300, "l1_w": 400, "l2_w": 800, "l3_w": 390},
+    {"at": "2026-01-05T10:04:00Z", "battery_w": 0, "l1_w": 410, "l2_w": 490, "l3_w": 400},
+    {"at": "2026-01-05T10:04:10Z", "battery_w": 200, "l1_w": 410, "l2_w": 290, "l3_w": 400},
+    {"at": "2026-01-05T10:06:00Z", "battery_w": 0, "l1_w": 390, "l2_w": 530, "l3_w": 405},
+    {"at": "2026-01-05T10:06:10Z", "battery_w": -250, "l1_w": 390, "l2_w": 780, "l3_w": 405},
+    {"at": "2026-01-05T10:08:00Z", "battery_w": 0, "l1_w": 430, "l2_w": 470, "l3_w": 395},
+    {"at": "2026-01-05T10:08:10Z", "battery_w": 300, "l1_w": 430, "l2_w": 170, "l3_w": 395}
+  ],
+  "ambiguous_events": [
+    {"at": "2026-01-05T11:00:00Z", "battery_w": 0, "l1_w": 400, "l2_w": 400, "l3_w": 400},
+    {"at": "2026-01-05T11:00:10Z", "battery_w": 200, "l1_w": 200, "l2_w": 200, "l3_w": 400}
+  ],
+  "stale_event": {
+    "battery_observed_at": "2026-01-05T12:00:00Z",
+    "p1_observed_at": "2026-01-05T12:00:31Z",
+    "max_p1_age_seconds": 30,
+    "expected_result": "phase_input_stale"
+  },
+  "phase_change": {
+    "previously_detected_phase": "L2",
+    "after_moving_outlet_events": [
+      {"battery_delta_w": 250, "l1_delta_w": -250, "l2_delta_w": 0, "l3_delta_w": 0},
+      {"battery_delta_w": -300, "l1_delta_w": 300, "l2_delta_w": 0, "l3_delta_w": 0},
+      {"battery_delta_w": 200, "l1_delta_w": -200, "l2_delta_w": 0, "l3_delta_w": 0},
+      {"battery_delta_w": -250, "l1_delta_w": 250, "l2_delta_w": 0, "l3_delta_w": 0},
+      {"battery_delta_w": 300, "l1_delta_w": -300, "l2_delta_w": 0, "l3_delta_w": 0}
+    ],
+    "expected_result": "invalidate_L2_then_relearn_L1_after_5_events"
+  }
+}

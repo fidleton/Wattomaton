@@ -1,0 +1,23 @@
+{
+  "fixture_kind": "sanitized_read_only_hardware_observation",
+  "observed_date": "2026-12-24",
+  "product": "solarFlow3000MixAC+",
+  "pack_firmware_raw": 4147,
+  "raw_properties": {
+    "minSoc": 100,
+    "socSet": 1000
+  },
+  "property_scale": {
+    "minSoc": "raw / 10 = percent",
+    "socSet": "raw / 10 = percent"
+  },
+  "normalized": {
+    "minimum_soc_percent": 10.0,
+    "soc_target_percent": 100.0
+  },
+  "notes": [
+    "Scale is documented in Zendure/zenSDK docs/zh_properties.md.",
+    "IP address and device serial are intentionally omitted.",
+    "No device properties were written."
+  ]
+}

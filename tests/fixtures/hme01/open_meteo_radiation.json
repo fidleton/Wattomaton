@@ -1,0 +1,28 @@
+{
+  "fixture_kind": "synthetic_contract_example",
+  "latitude": 52.1,
+  "longitude": 5.1,
+  "timezone": "GMT",
+  "display_timezone": "Europe/Amsterdam",
+  "request_options": {"tilt": 35, "azimuth": 0},
+  "hourly_units": {"global_tilted_irradiance": "W/m²"},
+  "hourly": {
+    "time": ["2026-03-29T00:00", "2026-03-29T01:00"],
+    "global_tilted_irradiance": [0.0, 12.0]
+  },
+  "minutely_15_units": {"global_tilted_irradiance": "W/m²"},
+  "minutely_15": {
+    "time": [
+      "2026-03-29T00:45",
+      "2026-03-29T01:00",
+      "2026-03-29T01:30"
+    ],
+    "global_tilted_irradiance": [0.0, 2.0, 16.0]
+  },
+  "notes": [
+    "Hourly radiation is interpreted as the mean over the preceding hour.",
+    "15-minute radiation is interpreted as the mean over the preceding 15 minutes.",
+    "The fixture omits the 2026-03-29T01:15Z quarter-hour interval deliberately.",
+    "UTC times remain continuous; 2026-03-29T01:00Z displays as 03:00 in Europe/Amsterdam after the DST jump."
+  ]
+}

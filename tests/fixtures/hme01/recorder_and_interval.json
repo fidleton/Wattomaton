@@ -1,0 +1,34 @@
+{
+  "fixture_kind": "synthetic_contract_example",
+  "timezone": "Europe/Amsterdam",
+  "load_history_policy": {
+    "window_days_max": 28,
+    "complete_days_min": 14,
+    "slot_minutes": 15,
+    "aggregation": "median matching weekday and local time slot",
+    "short_term_resolution_preferred": "5 minutes",
+    "hourly_fallback": "divide hourly kWh evenly into four 15-minute slots",
+    "hourly_fallback_resolution_label": "hourly"
+  },
+  "interval_record": {
+    "timestamp": "2026-03-29T01:00:00Z",
+    "duration_seconds": 900,
+    "import_price_per_kwh": -0.04,
+    "export_price_per_kwh": 0.06,
+    "currency": "EUR",
+    "load_kwh": 0.42,
+    "pv_kwh": 0.18
+  },
+  "battery": {
+    "soc_percent": 55.0,
+    "power_w": 250.0,
+    "power_sign": "positive_discharge_negative_charge",
+    "min_soc_percent": null,
+    "min_soc_expected_when_missing": "unavailable_not_defaulted"
+  },
+  "battery_targets": {
+    "idle_w": 0,
+    "unknown_phase_discharge_max_w": 800,
+    "unknown_phase_charge_limit": "normal_adapter_and_user_limits"
+  }
+}

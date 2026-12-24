@@ -1,0 +1,27 @@
+{
+  "fixture_kind": "synthetic_contract_example_not_captured_action_response",
+  "requested_date": "2026-01-05",
+  "currency": "EUR",
+  "area": "NL",
+  "price_unit": "EUR/MWh",
+  "response": {
+    "NL": [
+      {
+        "start": "2026-01-05T10:00:00+00:00",
+        "end": "2026-01-05T11:00:00+00:00",
+        "price": 320.5
+      }
+    ]
+  },
+  "expected_normalized_price_per_kwh": 0.3205,
+  "expected_quarter_hour_slots": [
+    "2026-01-05T10:00:00+00:00",
+    "2026-01-05T10:15:00+00:00",
+    "2026-01-05T10:30:00+00:00",
+    "2026-01-05T10:45:00+00:00"
+  ],
+  "notes": [
+    "Repeat the normalized hourly price across the four aligned quarter-hour slots.",
+    "All prices are synthetic."
+  ]
+}

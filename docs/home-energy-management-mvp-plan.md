@@ -21,9 +21,13 @@ actuator that shifts energy between PV, the home, and the grid.
   Assistant UI.
 - Configure one supported Zendure battery through a config flow and local
   provider adapter.
-- Fetch initial day-ahead electricity prices from Zonneplan's quarter-hourly
-  consumer-price endpoint. Keep source-specific price details behind an
-  adapter.
+- Fetch day-ahead electricity prices by calling the Home Assistant Nord Pool
+  integration's `nordpool.get_prices_for_date` action. Configure the Nord Pool
+  config entry, market area, and currency. Keep action response details behind
+  an adapter.
+- Let the user configure energy tax, VAT, and handling fee separately for
+  import and export. Apply these settings to the Nord Pool spot price to form
+  effective household prices.
 - Use a configured Home Assistant PV forecast when available; otherwise use
   Open-Meteo solar-radiation forecasts plus the configured PV system details to
   estimate PV production.
@@ -36,8 +40,8 @@ actuator that shifts energy between PV, the home, and the grid.
   Dashboard history; setup does not require a separate future-load forecast
   entity.
 - Normalize timestamped prices and forecasts to a documented Wattomaton input
-  format. Verify the Zonneplan response and its mapping to effective import
-  and export prices before enabling dispatch.
+  format. Convert Nord Pool action prices to currency/kWh and apply the
+  configured import/export tax, VAT, and handling fee before enabling dispatch.
 - Build and refresh a 24-hour battery schedule from price, PV, household-load,
   battery, and per-phase grid data. Infer the battery's connected phase from
   naturally occurring battery power changes and the corresponding P1 phase
@@ -68,9 +72,10 @@ actuator that shifts energy between PV, the home, and the grid.
    collects its local connection details and relevant Home Assistant input
    entities, including the recorded aggregate household-consumption source,
    the HomeWizard P1 phase power entities and per-phase import/export caps, and
-   sets up the Zonneplan price source. If an HA PV forecast entity is not
-   selected, it also collects the location and PV system details needed to
-   estimate output from Open-Meteo solar-radiation forecasts. It validates
+   selects the Nord Pool config entry, market area, currency, and separate
+   import/export energy tax, VAT, and handling fee values. If an HA PV forecast
+   entity is not selected, it also collects the location and PV system details
+   needed to estimate output from Open-Meteo solar-radiation forecasts. It validates
    history coverage, units, timestamps, phase data, and required price coverage
    before enabling automatic control. Phase detection uses passive
    observations; no calibration power command is issued.
@@ -108,16 +113,16 @@ from device and data-source details:
 
 - **Config flow and options:** collect Zendure device settings and relevant
   entity IDs, time zone, price currency, operating limits, the user's control
-  choice, the HomeWizard P1 L1/L2/L3 active-power entities, per-phase import
-  and export caps, and the battery-specific wear-calculator inputs. Prefill
-  values from the adapter when the device reports them, then show the user the
-  values and calculation basis. Zonneplan is the initial built-in price
-  provider.
+  choice, the Nord Pool config entry/area/currency, separate import/export
+  energy-tax, VAT, and handling-fee values, the HomeWizard P1 L1/L2/L3
+  active-power entities, per-phase import and export caps, and the
+  battery-specific wear-calculator inputs. Require explicit tariff adjustment
+  values, with zero allowed; show the user the effective-price calculation.
 - **Input adapters:** normalize Home Assistant entity states and attributes
-  plus Zonneplan and optional Open-Meteo API responses into timestamped prices,
-  PV/load forecasts, and live telemetry. Normalize battery power as positive
-  for discharge and negative for charge; normalize P1 phase power as positive
-  for grid import and negative for export. Validate missing values, units,
+  plus the Nord Pool action response and optional Open-Meteo API responses into
+  timestamped prices, PV/load forecasts, and live telemetry. Normalize battery
+  power as positive for discharge and negative for charge; normalize P1 phase
+  power as positive for grid import and negative for export. Validate missing values, units,
   stale data, duplicate intervals, and daylight-saving time transitions.
 - **Household-load forecast:** read recorded aggregate consumption from Home
   Assistant Recorder/Energy Dashboard history and build a simple next-day
@@ -193,28 +198,36 @@ buy/sell prices, currency, and interval timing consistently.
   operation with selected individual or all three phases
   ([Smart CT guidance](https://support.zendure.com/portal/en/kb/articles/how-to-use-smart-ct-mode));
   HME-05 must verify the selected model's measured response.
-- **Prices — Zonneplan.** Fetch quarter-hourly electricity data from
-  [`/api/consumer-prices/charts/electricity-quarter-hourly`](https://app-api.zonneplan.nl/api/consumer-prices/charts/electricity-quarter-hourly).
-  The published response example contains `data.chart.series.prices`, with
-  interval `start_date`/`end_date` and `price_tax_included` /
-  `price_tax_excluded` amounts. Confirm request/auth requirements, amount
-  units, available forecast horizon, and exact fields against a captured,
-  representative response before freezing fixtures. Zonneplan has described
-  this App API as unsupported for third-party use and without a guarantee
-  against unannounced breaking changes, so isolate parsing and report fetch or
-  schema failures clearly ([API change notice](https://github.com/biemond/nl.zonneplan/issues/29)).
+- **Prices — Home Assistant Nord Pool integration.** Call the
+  [`nordpool.get_prices_for_date` action](https://www.home-assistant.io/actions/nordpool.get_prices_for_date/)
+  for the configured Nord Pool config entry, market area, currency, and each
+  market date needed to cover the rolling horizon. The response is keyed by
+  area and contains `start`, `end`, and `price`; timestamps are UTC and price
+  is in the requested currency per MWh. Divide `price` by 1000 to obtain the
+  spot price in currency/kWh. The action supports dates from two months ago
+  through tomorrow, and tomorrow's data is generally published around 13:00
+  CET/CEST. Treat unavailable tomorrow data as incomplete coverage and do not
+  dispatch a plan requiring it. The market can return a mix of hourly and
+  15-minute intervals during its MTU transition; preserve source intervals and
+  repeat an hourly value across its four aligned quarter-hour schedule slots.
+  Reject gaps, overlaps, unsupported interval lengths, and malformed prices.
+  Nord Pool prices do not include VAT or other household charges, so apply the
+  separately configured tariff adjustments described below.
+- **Import/export price adjustments.** Configure separate import and export
+  energy tax and handling fee amounts in currency/kWh and VAT rates in percent.
+  For each direction, calculate
+  `(spot_price_per_kwh + energy_tax_per_kwh + handling_fee_per_kwh) * (1 + vat_percent / 100)`.
+  Fees and taxes may be signed to represent charges or deductions; VAT must be
+  finite and in `[0, 100]`. The six values are explicit user settings; zero is
+  valid and must be shown as the selected value. These adjustments define the
+  household marginal rates used by the planner. Fixed charges that do not
+  change with operation are excluded.
 - **Load forecast — Home Assistant history.** Do not require a future-load
   forecast entity. Build the baseline from the user's recorded whole-home
   consumption data, such as the entity or total represented in the Energy
   Dashboard. If the available history only represents grid import, require a
   total-consumption sensor or a derived consumption series that includes PV
   and battery contributions.
-- **Import/export price mapping.** Do not assume one Zonneplan consumer-price
-  value is both the household's marginal import and export rate. Verify whether
-  the endpoint provides the effective export compensation needed by the
-  optimizer. If it does not, require an explicit export price/rule or disable
-  grid export optimization until one is configured. Do not silently use the
-  import price as the export price.
 - **SOC reserve.** Initialize the reserve from the selected Zendure battery
   entity/report. Preserve that value as the normal default; any user override
   must be explicit and constrained by the device capability. If the selected
@@ -276,18 +289,17 @@ net cost:
 
 `grid import cost - grid export income + estimated battery degradation cost`
 
-Use the household's effective marginal import and export prices, including
-variable tariff charges and taxes where applicable. Fixed charges that do not
-change with operation are excluded. Do not treat a wholesale day-ahead price
-as the household's retail price unless it really is the effective rate. The
+Use Nord Pool spot prices plus the separately configured import/export energy
+tax, VAT, and handling fee to calculate effective marginal household rates.
+Fixed charges that do not change with operation are excluded. The
 planner should avoid simultaneous charge and discharge and should not export
 energy that is reserved to meet the configured minimum state of charge or
 household needs.
 
 Use a rolling 24-hour horizon and replan as actual telemetry replaces
 forecasts. Commands are bounded by adapter-reported limits and configured
-limits; the more restrictive value wins. Use a documented control interval
-aligned to Zonneplan's quarter-hourly intervals and supported by the battery,
+limits; the more restrictive value wins. Use a documented 15-minute control
+interval aligned to the normalized Nord Pool intervals and supported by the battery,
 with timestamps interpreted in the configured Home Assistant time zone and
 converted safely around daylight-saving changes. Use the minimum SOC reserve
 reported by the Zendure reserve-setting entity/report as the default lower
@@ -365,23 +377,45 @@ household data in this file.
 
 ### Steps
 
-- [ ] **HME-01 — Freeze the data and battery contracts.** Define units,
-  timestamp/time-zone behavior, the Zonneplan response mapping, Zendure
-  capabilities, Open-Meteo solar-radiation units/resolution and PV system
+- [x] **HME-01 — Freeze the data and battery contracts.** Define units,
+  timestamp/time-zone behavior, the Nord Pool action response and price-unit
+  mapping, Zendure capabilities, Open-Meteo solar-radiation units/resolution
+  and PV system
   assumptions, Recorder history input and resolution, load-profile window,
   HomeWizard P1 phase-power sign and freshness behavior, per-phase caps,
   normalized battery-power sign, passive phase-inference evidence/confidence
   rules, 800 W unknown-phase discharge limit, normal-limit charging while the
   phase is unknown, 15-minute control interval, and zero-power idle command.
   Record the SolarFlow 3000 Mix AC+ (ZDA2601) firmware available for development
-  and confirm its property/limit mapping. Confirm how the Zonneplan data
-  supplies effective import and export rates. Define the degradation-cost
-  inputs, calculation, units, and missing-data behavior from the calculator
+  and document the property/limit mappings visible from read-only telemetry.
+  Define explicit import/export energy
+  tax, VAT, and handling-fee inputs and the effective-price calculation.
+  Define the degradation-cost inputs, calculation, units, and missing-data
+  behavior from the calculator
   section. Add representative fixtures, including negative prices, missing
   intervals, daylight-saving transitions for price/weather data, and repeated,
-  ambiguous, stale, and phase-changing battery/P1 power observations.
-  **Done when:** the contract and fixture examples are committed and every
-  field has a unit and validation rule.
+  ambiguous, stale, and phase-changing battery/P1 power observations. Preserve
+  a sanitized read-only ZDA2601 report fixture for its documented SOC scaling;
+  exclude the device IP and serial.
+  The contract is documented in
+  [home-energy-data-contract.md](home-energy-data-contract.md), with synthetic
+  examples in `tests/fixtures/hme01/`. The Nord Pool action contract specifies
+  area-keyed UTC `start`/`end` intervals and prices in requested currency/MWh;
+  preserve both hourly and quarter-hour examples and validate conversion.
+  The zenSDK supported-products list does not
+  include the ZDA2601. A sanitized, read-only report observation is documented
+  in the contract: it returned the expected product string, raw pack
+  `softVersion`, `minSoc`, and `socSet` values. The Chinese SDK table defines
+  the SOC properties in tenths of a percentage point; raw `minSoc = 100` is a
+  10% reserve. The report exposes current available charge/discharge power
+  and candidate limit properties, but read-only data does not establish their
+  settable ranges or command behavior. The normalized contract defines zero W
+  as idle and bounded signed AC targets; hardware support for those semantics
+  remains an HME-05 verification item. No property write or active calibration
+  was sent to the physical battery. **Done when:** the documented normalized
+  fields have units and validation rules; fixtures cover the stated edge cases;
+  and fixture regression checks pass. Read-only hardware facts are recorded
+  separately from unverified command/property mappings.
 
 - [ ] **HME-02 — Make the integration discoverable and installable.** Replace
   the placeholder setup with a valid `wattomaton` config entry flow and unload
@@ -394,17 +428,20 @@ household data in this file.
   can be added with the simulator, survives a restart, shows test battery/P1
   entities, and can be removed without startup errors.
 
-- [ ] **HME-03 — Configure and validate inputs.** Implement the Zonneplan
-  quarter-hour price adapter and optional Open-Meteo PV forecast adapter, plus
+- [ ] **HME-03 — Configure and validate inputs.** Implement the Nord Pool action
+  adapter and optional Open-Meteo PV forecast adapter, plus
   normalization for prices, historical household consumption, derived load
   forecasts, live home/PV measurements, Zendure telemetry, and HomeWizard P1
   L1/L2/L3 power. Configure per-phase import/export caps and passively infer the
-  battery phase from repeated, timestamp-aligned power changes. Verify
-  import/export price mapping instead of treating one rate as both. Validate
-  PV configuration and irradiance conversion, preserve source resolution, and
+  battery phase from repeated, timestamp-aligned power changes. Validate Nord
+  Pool response areas, UTC timestamps, currency/MWh conversion, 15-minute and
+  hourly intervals, negative prices, missing intervals, and the separate
+  import/export adjustment calculations. Validate PV configuration and
+  irradiance conversion, preserve source resolution, and
   test DST conversion. Reject or clearly report bad units, stale data, gaps,
   duplicate timestamps, invalid intervals, and insufficient load history.
-  **Done when:** fixtures cover valid and invalid inputs, including Recorder
+  **Done when:** fixtures cover valid and invalid inputs, including Nord Pool
+  quarter-hour/hourly responses and tariff adjustments, Recorder
   five-minute/hourly statistics and both quarter-hour/hourly solar data, and
   the installed development integration shows its history-derived load
   forecast, L1/L2/L3 readings, detected or unknown phase status, and a useful
@@ -453,8 +490,10 @@ household data in this file.
 
 - [ ] **HME-07 — Finish user-facing entities and diagnostics.** Add plan,
   battery, expected-cost, and status entities plus actionable setup/runtime
-  errors. Add options for replacement investment, usable capacity, RTE, cycle
-  life, and EOL SOH, with the calculated wear rate and assumptions visible.
+  errors. Add options for Nord Pool config entry/area/currency and the separate
+  import/export energy tax, VAT, and handling fee values. Add battery options
+  for replacement investment, usable capacity, RTE, cycle life, and EOL SOH,
+  with the calculated wear rate and assumptions visible.
   Expose L1/L2/L3 readings, detected/unknown phase, configured phase caps, and
   the reason and time for phase detection or invalidation.
   Explain the recorded aggregate consumption source and how Home Assistant
@@ -466,10 +505,11 @@ household data in this file.
   integration, including recovery after valid data returns.
 
 - [ ] **HME-08 — Verify the install and publish the operating guide.** Update
-  HACS/repository metadata and document Zendure setup, the Zonneplan price
-  source and API limitations, Open-Meteo PV forecasting and required system
-  settings, history-derived household-load forecasting, source entity formats,
-  setup, pause, recovery, degradation-cost calculator inputs/assumptions, and
+  HACS/repository metadata and document Zendure setup, the Nord Pool action
+  limitations and config-entry/area/currency setup, tax/VAT/handling-fee
+  adjustment settings, Open-Meteo PV forecasting and required system settings,
+  history-derived household-load forecasting, source entity formats, setup,
+  pause, recovery, degradation-cost calculator inputs/assumptions, and
   known device limits, HomeWizard P1 entity selection, passive phase detection,
   per-phase caps, and the 800 W interim discharge rule. **Done when:** a clean
   Home Assistant instance installs Wattomaton from the HACS custom repository,
@@ -516,7 +556,8 @@ repeat them.
 
 | Step | Date (UTC) | Revision | Automated checks | Home Assistant version and UI result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| — | — | No implementation step has been verified yet. | — | — | — |
+| HME-01 | 2026-12-24 | Uncommitted worktree: plan, data contract, sanitized fixture, fixture regression test | `pytest -q tests/test_hme01_contract_fixtures.py` — 4 passed; `git diff --check` passed | Not applicable; contract and fixture stage | Read-only ZDA2601 report and ZenSDK SOC scale documented. Settable command mappings remain for HME-05 hardware verification. |
+| — | — | No other step has been verified yet. | — | — | — |
 
 ## MVP acceptance criteria
 
@@ -527,6 +568,10 @@ repeat them.
   expected-cost and status entities.
 - The planner accounts for buy price, sell price, PV, aggregate load, battery
   efficiency, power limits, state-of-charge bounds, and degradation cost.
+- A user can select the Nord Pool config entry, market area, and currency, then
+  configure separate import/export energy tax, VAT, and handling fee values.
+  Wattomaton converts the action's currency/MWh prices to currency/kWh and
+  exposes the resulting effective rates.
 - The planner uses HomeWizard P1 L1/L2/L3 readings and user-configured
   per-phase import/export caps after passively detecting the battery's phase.
   While phase is unknown, battery discharge is limited to 800 W and charging
@@ -564,14 +609,18 @@ repeat them.
 ## Known decisions before implementation
 
 - The SolarFlow 3000 Mix AC+ (ZDA2601) is the selected first model. Its exact
-  firmware and compatibility with the current zenSDK local API remain to be
-  verified against hardware.
+  product identity was confirmed by a read-only local status report on
+  2026-12-24. The raw pack firmware identifier was 4147; its semantic release
+  string remains undecoded. The Chinese SDK property reference confirms SOC
+  values are tenths of a percentage point, matching the observed 10% minimum
+  SOC reserve. The local report endpoint responds, but write/property command
+  compatibility remains unverified.
 - Phase detection remains unknown until repeated, unambiguous power evidence
   is observed. HME-01 freezes the evidence/confidence rules, and HME-05
   validates them against real battery and HomeWizard P1 readings. No active
   calibration power command is used.
 
 The SOC reserve default is the value exposed by the Zendure battery entity.
-HME-01 records tested firmware and verifies whether the Zonneplan endpoint
-provides an effective export price; if it does not, document the required
-explicit export-price input before allowing export optimization.
+HME-01 freezes the Nord Pool spot-price conversion and explicit import/export
+adjustments. HME-05 records tested Zendure firmware and verifies model-specific
+local properties and limits before claiming hardware support.
