@@ -1,2 +1,16 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Wattomaton",
+        "description": "Add the Wattomaton integration. Battery and energy source configuration will be added in a later setup step.",
+        "data": {
+          "name": "Name"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Wattomaton is already configured."
+    }
+  }
 }

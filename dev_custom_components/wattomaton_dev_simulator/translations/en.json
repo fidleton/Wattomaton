@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Wattomaton Development Simulator",
+        "description": "Creates local test battery and HomeWizard P1 readings. No physical device is contacted."
+      }
+    },
+    "abort": {
+      "already_configured": "The development simulator is already configured."
+    }
+  }
+}

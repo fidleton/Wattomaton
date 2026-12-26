@@ -417,12 +417,14 @@ household data in this file.
   and fixture regression checks pass. Read-only hardware facts are recorded
   separately from unverified command/property mappings.
 
-- [ ] **HME-02 — Make the integration discoverable and installable.** Replace
+- [x] **HME-02 — Make the integration discoverable and installable.** Replace
   the placeholder setup with a valid `wattomaton` config entry flow and unload
   path. Add the minimum translations, manifest metadata, and tests for setup,
   duplicate entries, and unload. Add the test-only simulated battery and
   controllable HomeWizard P1 phase fixtures here so later stages can be checked
   without real hardware; never expose the simulator as a production provider.
+  The simulator is in `dev_custom_components/wattomaton_dev_simulator` and is
+  mounted only by the development container.
   **Done when:** tests pass and, in the
   development Home Assistant UI, Wattomaton appears under **Add integration**,
   can be added with the simulator, survives a restart, shows test battery/P1
@@ -578,7 +580,7 @@ repeat them.
 | Step | Date (UTC) | Revision | Automated checks | Home Assistant version and UI result | Notes |
 | --- | --- | --- | --- | --- | --- |
 | HME-01 | 2026-12-24 | Uncommitted worktree: plan, data contract, sanitized fixture, fixture regression test | `pytest -q tests/test_hme01_contract_fixtures.py` — 4 passed; `git diff --check` passed | Not applicable; contract and fixture stage | Read-only ZDA2601 report and ZenSDK SOC scale documented. Settable command mappings remain for HME-05 hardware verification. |
-| — | — | No other step has been verified yet. | — | — | — |
+| HME-02 | 2026-12-26 | Uncommitted worktree: config flow/lifecycle, dev-only simulator, tests, devcontainer mount, README | `./.venv/bin/python -m pytest -q` — 9 passed; `git diff --check` passed | Home Assistant 2026.12.2. Authenticated config-entry flow handlers included Wattomaton; added an entry beside the simulator; restarted HA and confirmed both entries loaded with four P1/battery sensor readings; removed Wattomaton and confirmed no entries remained. | The restart service stopped the foreground dev process, so it was relaunched with `./.venv/bin/hass --config config`. No Wattomaton setup/unload errors were found. Initial local auth-flow retries left authentication warnings in the HA log. |
 
 ## MVP acceptance criteria
 

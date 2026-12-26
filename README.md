@@ -10,13 +10,13 @@ In HACS, add `fidleton/Wattomaton` as a custom repository of type **Integration*
 Install Wattomaton, restart Home Assistant, then add it from
 **Settings > Devices & services > Add integration**.
 
-## Adding a battery
+## Adding Wattomaton
 
-Open Wattomaton under **Settings > Devices & services**, choose **Configure**,
-and submit the provider, model, local API address, and battery settings. The
-integration verifies the device report, saves its settings, and registers the
-battery in Home Assistant's device registry. Its provider adapter exposes
-normalized status and power-control methods for Wattomaton's planner.
+Open **Settings > Devices & services > Add integration**, search for
+**Wattomaton**, and add it. The current setup creates one named Wattomaton
+entry. Battery and energy source configuration, telemetry entities, and
+control are being added in later MVP steps; this setup does not connect to or
+write to a battery.
 
 ## Development
 
@@ -29,3 +29,12 @@ Open `http://localhost:8123` while it is running; logs are written to
 
 The development config mounts `custom_components` into Home Assistant's
 `config/custom_components` directory.
+
+The dev container also mounts the separate `dev_custom_components` simulator
+as **Wattomaton Development Simulator**. Rebuild or reopen the dev container
+after first adding the simulator, then restart Home Assistant. Add the
+simulator from **Settings > Devices & services > Add integration**. It creates
+four read-only power sensors and four matching number controls for the
+simulated battery and P1 phases. Changing a number control changes only its
+local test sensor; no battery or other device API is contacted. This simulator
+is not included in the HACS integration.
