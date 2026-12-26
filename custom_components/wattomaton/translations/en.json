@@ -3,9 +3,39 @@
     "step": {
       "user": {
         "title": "Set up Wattomaton",
-        "description": "Add the Wattomaton integration. Battery and energy source configuration will be added in a later setup step.",
+        "description": "Enter the Nord Pool config entry ID and household, battery, HomeWizard, and optional PV entity IDs. Enter separate import/export tariff adjustments and phase caps. If you have no PV forecast entity, provide the site coordinates and PV system values.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "nordpool_entry_id": "Nord Pool config entry ID",
+          "nordpool_area": "Nord Pool market area",
+          "currency": "Market currency (ISO 4217)",
+          "household_load_entity": "Whole-house consumption history entity",
+          "battery_ac_power_entity": "Battery grid-side AC power entity",
+          "phase_l1_entity": "HomeWizard L1 active power entity",
+          "phase_l2_entity": "HomeWizard L2 active power entity",
+          "phase_l3_entity": "HomeWizard L3 active power entity",
+          "import_energy_tax": "Import energy tax (currency/kWh)",
+          "import_vat_percent": "Import VAT (%)",
+          "import_handling_fee": "Import handling fee (currency/kWh)",
+          "export_energy_tax": "Export energy tax (currency/kWh)",
+          "export_vat_percent": "Export VAT (%)",
+          "export_handling_fee": "Export handling fee (currency/kWh)",
+          "import_l1_cap_w": "L1 import cap (W)",
+          "import_l2_cap_w": "L2 import cap (W)",
+          "import_l3_cap_w": "L3 import cap (W)",
+          "export_l1_cap_w": "L1 export cap (W)",
+          "export_l2_cap_w": "L2 export cap (W)",
+          "export_l3_cap_w": "L3 export cap (W)",
+          "pv_entity": "Optional Home Assistant PV forecast entity",
+          "pv_latitude": "PV latitude",
+          "pv_longitude": "PV longitude",
+          "pv_capacity_kwp": "PV capacity (kWp)",
+          "pv_tilt_degrees": "Panel tilt (degrees from horizontal)",
+          "pv_azimuth_degrees": "Panel azimuth (Open-Meteo degrees)",
+          "pv_losses_percent": "PV system losses (%)"
+        },
+        "error": {
+          "invalid_configuration": "Check the area, currency, tariff, phase-cap, and PV values. Select a PV forecast entity or provide PV location and all system values."
         }
       }
     },

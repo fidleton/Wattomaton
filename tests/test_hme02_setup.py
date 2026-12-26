@@ -6,6 +6,34 @@ from custom_components.wattomaton import DOMAIN
 from tests.hme02_simulator import SimulatedBatteryAndP1
 
 
+def _setup_input(name="Test home"):
+    """Provide valid read-only sources for the expanded HME-03 setup form."""
+    return {
+        "name": name,
+        "nordpool_entry_id": "np-1",
+        "nordpool_area": "NL",
+        "currency": "EUR",
+        "household_load_entity": "sensor.whole_home_energy",
+        "battery_ac_power_entity": "sensor.battery_ac_power",
+        "phase_l1_entity": "sensor.p1_l1_power",
+        "phase_l2_entity": "sensor.p1_l2_power",
+        "phase_l3_entity": "sensor.p1_l3_power",
+        "import_energy_tax": 0,
+        "import_vat_percent": 0,
+        "import_handling_fee": 0,
+        "export_energy_tax": 0,
+        "export_vat_percent": 0,
+        "export_handling_fee": 0,
+        "import_l1_cap_w": 2500,
+        "import_l2_cap_w": 2500,
+        "import_l3_cap_w": 2500,
+        "export_l1_cap_w": 800,
+        "export_l2_cap_w": 800,
+        "export_l3_cap_w": 800,
+        "pv_entity": "sensor.pv_forecast",
+    }
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_config_flow_sets_up_and_unloads_entry(hass):
     """A UI-created entry gets isolated runtime storage that unload removes."""
@@ -16,7 +44,7 @@ async def test_config_flow_sets_up_and_unloads_entry(hass):
     assert result["step_id"] == "user"
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Test home"}
+        result["flow_id"], _setup_input()
     )
     assert result["type"] == "create_entry"
     entry = hass.config_entries.async_entries(DOMAIN)[0]
@@ -42,7 +70,7 @@ async def test_config_flow_rejects_duplicate_entries(hass):
         DOMAIN, context={"source": "user"}
     )
     await hass.config_entries.flow.async_configure(
-        first["flow_id"], {"name": "Test home"}
+        first["flow_id"], _setup_input()
     )
 
     duplicate = await hass.config_entries.flow.async_init(

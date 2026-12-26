@@ -21,13 +21,43 @@ from dev_custom_components.wattomaton_dev_simulator.sensor import (
 from dev_custom_components.wattomaton_dev_simulator import DOMAIN as SIMULATOR_DOMAIN
 
 
+def _wattomaton_setup():
+    """Use explicit zero tariff values while leaving simulated devices local."""
+    return {
+        "name": "Test",
+        "nordpool_entry_id": "np-1",
+        "nordpool_area": "NL",
+        "currency": "EUR",
+        "household_load_entity": "sensor.whole_home_energy",
+        "battery_ac_power_entity": "sensor.test_battery_power",
+        "phase_l1_entity": "sensor.test_p1_l1_power",
+        "phase_l2_entity": "sensor.test_p1_l2_power",
+        "phase_l3_entity": "sensor.test_p1_l3_power",
+        "import_energy_tax": 0,
+        "import_vat_percent": 0,
+        "import_handling_fee": 0,
+        "export_energy_tax": 0,
+        "export_vat_percent": 0,
+        "export_handling_fee": 0,
+        "import_l1_cap_w": 2500,
+        "import_l2_cap_w": 2500,
+        "import_l3_cap_w": 2500,
+        "export_l1_cap_w": 800,
+        "export_l2_cap_w": 800,
+        "export_l3_cap_w": 800,
+        "pv_entity": "sensor.test_pv_forecast",
+    }
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_dev_control_updates_sensor_without_hardware(hass):
     """Number controls update only the local test coordinator and sensor view."""
     flow = await hass.config_entries.flow.async_init(
         "wattomaton", context={"source": "user"}
     )
-    await hass.config_entries.flow.async_configure(flow["flow_id"], {"name": "Test"})
+    await hass.config_entries.flow.async_configure(
+        flow["flow_id"], _wattomaton_setup()
+    )
     wattomaton_entry = hass.config_entries.async_entries("wattomaton")[0]
 
     coordinator = SimulatorCoordinator(hass, wattomaton_entry)

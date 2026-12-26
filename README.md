@@ -13,10 +13,13 @@ Install Wattomaton, restart Home Assistant, then add it from
 ## Adding Wattomaton
 
 Open **Settings > Devices & services > Add integration**, search for
-**Wattomaton**, and add it. The current setup creates one named Wattomaton
-entry. Battery and energy source configuration, telemetry entities, and
-control are being added in later MVP steps; this setup does not connect to or
-write to a battery.
+**Wattomaton**, and add it. Setup collects the Nord Pool entry/area/currency,
+whole-house consumption history and battery AC power entity IDs, the
+HomeWizard L1/L2/L3 power entities, separate import/export tariff terms, and
+per-phase import/export caps. Select a Home Assistant PV forecast entity or
+provide the PV capacity, panel geometry, and loss assumptions for Open-Meteo.
+Source IDs are stored for the input-validation stage; setup does not connect
+to or write to a battery.
 
 ## Development
 
