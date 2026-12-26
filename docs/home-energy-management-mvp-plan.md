@@ -452,12 +452,22 @@ household data in this file.
   overridden degradation cost, power and state-of-charge limits, per-phase
   import/export caps after phase detection, the 800 W discharge ceiling while
   the phase is unknown, normal battery-limit charging while unknown, and no
-  simultaneous charging/discharging. **Done when:** tests cover historical
+  simultaneous charging/discharging. Model charge and discharge efficiency as
+  power-dependent when battery data supports it, including fixed auxiliary or
+  standby losses where measurements include them; retain scalar RTE as an
+  explicit fallback when no curve is available. Compare plans using the
+  expected operating power and avoid assuming low-power cycling has the same
+  RTE as operation near rated power. Add hysteresis and a configurable minimum
+  mode dwell time so small plan changes do not repeatedly switch the battery
+  between charge, idle, and discharge; safety pauses and explicit user pause
+  still take effect immediately. **Done when:** tests cover historical
   weekday/hour load-profile generation, hourly-to-quarter-hour allocation,
   insufficient history, the wear-cost formula, units, invalid/missing inputs,
-  RTE handling, and one-time accounting of wear on delivered energy; the
-  installed integration displays calculated load and wear forecasts, detected
-  and unknown phase cases, and expected plans for fixtures with known answers.
+  scalar and power-dependent RTE handling, mode hysteresis/dwell behavior,
+  immediate safety pause, and one-time accounting of wear on delivered energy;
+  the installed integration displays calculated load and wear forecasts,
+  detected and unknown phase cases, and expected plans for fixtures with known
+  answers.
 
 - [ ] **HME-05 — Connect the first battery adapter.** Implement and validate
   telemetry and bounded setpoint commands for the SolarFlow 3000 Mix AC+
@@ -466,7 +476,11 @@ household data in this file.
   setting for the default SOC floor and verify the device's zero-power idle
   command. Validate passive phase inference from measured battery and P1 power
   changes while charging and discharging, and verify re-detection after the
-  battery is moved to another phase. The test-only simulator was introduced in
+  battery is moved to another phase. Record whether telemetry or manufacturer
+  data provides separate charge/discharge efficiency at different power
+  levels, the AC measurement boundary, and any included auxiliary/standby
+  consumption; do not infer a curve from unsupported device properties. The
+  test-only simulator was introduced in
   HME-02 and remains the routine Home Assistant test path.
   **Done when:** adapter tests prove the command bounds and reserve mapping,
   phase response is verified on hardware, and the development integration can
@@ -477,6 +491,9 @@ household data in this file.
 - [ ] **HME-06 — Add scheduling, pause/resume, and safe failure behavior.**
   Replan on interval boundaries and relevant input changes, persist the
   explicit control choice, and handle entry disable/unload and restart. Add
+  a dispatch-side guard that preserves the planner's minimum mode dwell time
+  and hysteresis across frequent replans, while allowing safety conditions,
+  pause, disable, and unload to command idle immediately.
   tests proving that pause/disable sends zero charge/discharge power, no
   scheduled target follows the idle command, unload cancels work, unknown-phase
   discharge never exceeds 800 W, normal-limit charging remains available while
@@ -494,6 +511,10 @@ household data in this file.
   import/export energy tax, VAT, and handling fee values. Add battery options
   for replacement investment, usable capacity, RTE, cycle life, and EOL SOH,
   with the calculated wear rate and assumptions visible.
+  Support optional charge/discharge efficiency-versus-power data and show the
+  measurement basis and conditions; keep scalar RTE available as a documented
+  fallback when no battery-specific curve is known. Expose configured minimum
+  mode dwell time and switching hysteresis with safe, validated defaults.
   Expose L1/L2/L3 readings, detected/unknown phase, configured phase caps, and
   the reason and time for phase detection or invalidation.
   Explain the recorded aggregate consumption source and how Home Assistant
@@ -567,7 +588,10 @@ repeat them.
 - A valid full-day input produces a feasible 24-hour schedule and visible
   expected-cost and status entities.
 - The planner accounts for buy price, sell price, PV, aggregate load, battery
-  efficiency, power limits, state-of-charge bounds, and degradation cost.
+  efficiency (using power-dependent charge/discharge data when available and
+  an explicit scalar-RTE fallback otherwise), power limits, state-of-charge
+  bounds, and degradation cost. Low-power efficiency assumptions and their
+  measurement basis are visible.
 - A user can select the Nord Pool config entry, market area, and currency, then
   configure separate import/export energy tax, VAT, and handling fee values.
   Wattomaton converts the action's currency/MWh prices to currency/kWh and
@@ -592,6 +616,9 @@ repeat them.
   zero charge/discharge power, prevents later schedule dispatch, and leaves
   telemetry available; enabling it requires fresh valid input and a newly
   computed plan.
+- Planner hysteresis and minimum mode dwell time prevent rapid charge/idle/
+  discharge switching during ordinary replans; safety pauses and explicit
+  pause/disable/unload actions can request idle immediately.
 - Pausing control or disabling/unloading the config entry requests zero
   charge/discharge power before stopping scheduled dispatch. Failure to confirm
   idle is visible to the user.
