@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Home Assistant: Run",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "args": [
+        "${workspaceFolder}/scripts/run_home_assistant.py",
+        "--config",
+        "${workspaceFolder}/config",
+        "--area",
+        "NL",
+        "--currency",
+        "EUR"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "focus": true,
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    }
+  ]
+}

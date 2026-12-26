@@ -10,6 +10,7 @@ venv/
 config/
 
 # Editor and OS files
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 .DS_Store
