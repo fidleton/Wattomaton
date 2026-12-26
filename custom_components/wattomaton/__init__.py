@@ -4,7 +4,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType
 
+from .configuration import validate_input_configuration
+from .coordinator import WattomatonCoordinator
+
 DOMAIN = "wattomaton"
+PLATFORMS = ("sensor",)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -14,13 +18,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Register an entry's runtime slot; later stages attach coordinator data here."""
-    # Keep one slot per config entry so unload can remove only its own runtime.
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {}
+    """Validate stored inputs and start read-only telemetry/history sensors."""
+    configuration = validate_input_configuration(dict(entry.data))
+    coordinator = WattomatonCoordinator(hass, entry, configuration)
+    await coordinator.async_config_entry_first_refresh()
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    await hass.config_entries.async_forward_entry_setups(entry, list(PLATFORMS))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Drop runtime state after Home Assistant has stopped the entry's platforms."""
+    """Stop entity updates before discarding entry-local runtime state."""
+    if not await hass.config_entries.async_unload_platforms(entry, list(PLATFORMS)):
+        return False
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     return True

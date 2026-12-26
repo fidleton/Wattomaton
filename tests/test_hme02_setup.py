@@ -3,6 +3,7 @@
 import pytest
 
 from custom_components.wattomaton import DOMAIN
+from custom_components.wattomaton.coordinator import WattomatonCoordinator
 from tests.hme02_simulator import SimulatedBatteryAndP1
 
 
@@ -51,14 +52,18 @@ async def test_config_flow_sets_up_and_unloads_entry(hass):
     assert entry.title == "Test home"
 
     # Config-flow-created entries are set up automatically by Home Assistant.
-    assert hass.data[DOMAIN][entry.entry_id] == {}
+    runtime = hass.data[DOMAIN][entry.entry_id]
+    assert isinstance(runtime, WattomatonCoordinator)
+    assert runtime.configuration.nordpool_area == "NL"
+    assert hass.states.get("sensor.test_home_detected_battery_phase").state == "unknown"
+    assert hass.states.get("sensor.test_home_input_status").state == "waiting_for_data"
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.entry_id not in hass.data[DOMAIN]
 
     # A restart or re-enable must be able to recreate the entry runtime.
     assert await hass.config_entries.async_setup(entry.entry_id)
-    assert hass.data[DOMAIN][entry.entry_id] == {}
+    assert isinstance(hass.data[DOMAIN][entry.entry_id], WattomatonCoordinator)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.entry_id not in hass.data[DOMAIN]
 

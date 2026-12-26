@@ -21,6 +21,13 @@ provide the PV capacity, panel geometry, and loss assumptions for Open-Meteo.
 Source IDs are stored for the input-validation stage; setup does not connect
 to or write to a battery.
 
+After setup, Wattomaton exposes the selected battery AC power and HomeWizard
+L1/L2/L3 readings, a passively detected battery phase, a household-load
+forecast derived from Recorder history, and an input status sensor. Missing,
+stale, invalid, or insufficient telemetry/history remains unavailable with a
+visible reason. Market-price and PV runtime refresh and battery control are
+still in progress.
+
 ## Development
 
 Open this repository in the `.devcontainer` with Visual Studio Code and
