@@ -81,7 +81,7 @@ def test_requires_complete_pv_setup_when_no_entity_is_selected() -> None:
     data = _configuration()
     data.pop("pv_losses_percent")
 
-    with pytest.raises(PriceDataError, match="all Open-Meteo"):
+    with pytest.raises(PriceDataError, match="all finite Open-Meteo values"):
         validate_input_configuration(data)
 
 

@@ -12,7 +12,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .configuration import InputConfiguration
 from .load import LoadForecastInterval, async_fetch_recorder_load_history, build_load_forecast
-from .phase import PassivePhaseDetector
+from .phase import PHASES, PassivePhaseDetector, Phase
 from .prices import PriceDataError
 from .telemetry import (
     EntityReading,
@@ -58,7 +58,7 @@ class WattomatonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         has no device provider and cannot issue a battery power command.
         """
         now = datetime.now(timezone.utc)
-        phase_readings: dict[str, PowerReading] = {}
+        phase_readings: dict[Phase, PowerReading] = {}
         battery_power: PowerReading | None = None
         telemetry_error: str | None = None
         try:
@@ -67,9 +67,9 @@ class WattomatonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 now=now,
                 label="Battery AC power",
             )
-            raw_phases = {
-                phase: self._entity_reading(entity_id)
-                for phase, entity_id in self.configuration.phase_entities.items()
+            raw_phases: dict[Phase, EntityReading] = {
+                phase: self._entity_reading(self.configuration.phase_entities[phase])
+                for phase in PHASES
             }
             phase_readings = normalize_homewizard_phases(raw_phases, now=now)
             observation = make_phase_observation(battery_power, phase_readings)
@@ -80,10 +80,10 @@ class WattomatonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             detected_phase = None
             # Keep each fresh P1 reading visible even when another phase or the
             # battery sample is invalid; unavailable values remain unavailable.
-            for phase, entity_id in self.configuration.phase_entities.items():
+            for phase in PHASES:
                 try:
                     phase_readings[phase] = normalize_power_reading(
-                        self._entity_reading(entity_id),
+                        self._entity_reading(self.configuration.phase_entities[phase]),
                         now=now,
                         label=f"HomeWizard {phase}",
                     )

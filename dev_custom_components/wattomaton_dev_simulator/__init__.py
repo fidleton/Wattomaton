@@ -21,7 +21,7 @@ READING_KEYS = (
     "l2_power_w",
     "l3_power_w",
 )
-INITIAL_READINGS = dict.fromkeys(READING_KEYS, 0)
+INITIAL_READINGS: dict[str, int] = {key: 0 for key in READING_KEYS}
 _LOGGER = logging.getLogger(__name__)
 
 

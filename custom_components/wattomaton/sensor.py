@@ -2,27 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
 from .coordinator import WattomatonCoordinator
-
-
-@dataclass(frozen=True)
-class PowerDescription:
-    """Define one selected signed power reading and its phase identity."""
-
-    phase: str
-    name: str
+from .phase import PHASES, Phase
 
 
 async def async_setup_entry(
@@ -32,7 +24,7 @@ async def async_setup_entry(
     coordinator: WattomatonCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list[SensorEntity] = [
         BatteryACPowerSensor(coordinator, entry),
-        *(GridPhasePowerSensor(coordinator, entry, phase) for phase in ("L1", "L2", "L3")),
+        *(GridPhasePowerSensor(coordinator, entry, phase) for phase in PHASES),
         DetectedPhaseSensor(coordinator, entry),
         HouseholdLoadForecastSensor(coordinator, entry),
         InputStatusSensor(coordinator, entry),
@@ -47,6 +39,9 @@ class _WattomatonSensor(CoordinatorEntity[WattomatonCoordinator], SensorEntity):
 
     def __init__(self, coordinator: WattomatonCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        # CoordinatorEntity exposes config_entry as optional; this entity is
+        # only constructed during setup for a concrete config entry.
+        self._entry_id = entry.entry_id
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
@@ -67,7 +62,7 @@ class BatteryACPowerSensor(_WattomatonSensor):
     @property
     def unique_id(self) -> str:
         """Use a per-entry stable ID for the configured battery power source."""
-        return f"{self.coordinator.config_entry.entry_id}_battery_ac_power"
+        return f"{self._entry_id}_battery_ac_power"
 
     @property
     def native_value(self) -> float | None:
@@ -84,7 +79,7 @@ class GridPhasePowerSensor(_WattomatonSensor):
     _attr_suggested_display_precision = 0
 
     def __init__(
-        self, coordinator: WattomatonCoordinator, entry: ConfigEntry, phase: str
+        self, coordinator: WattomatonCoordinator, entry: ConfigEntry, phase: Phase
     ) -> None:
         super().__init__(coordinator, entry)
         self._phase = phase
@@ -93,7 +88,7 @@ class GridPhasePowerSensor(_WattomatonSensor):
     @property
     def unique_id(self) -> str:
         """Use a per-entry stable ID for this selected P1 phase."""
-        return f"{self.coordinator.config_entry.entry_id}_grid_{self._phase.lower()}_power"
+        return f"{self._entry_id}_grid_{self._phase.lower()}_power"
 
     @property
     def native_value(self) -> float | None:
@@ -109,7 +104,7 @@ class DetectedPhaseSensor(_WattomatonSensor):
     @property
     def unique_id(self) -> str:
         """Use a stable per-entry ID for passive phase status."""
-        return f"{self.coordinator.config_entry.entry_id}_detected_battery_phase"
+        return f"{self._entry_id}_detected_battery_phase"
 
     @property
     def native_value(self) -> str:
@@ -139,7 +134,7 @@ class HouseholdLoadForecastSensor(_WattomatonSensor):
     @property
     def unique_id(self) -> str:
         """Use a stable per-entry ID for the derived load forecast."""
-        return f"{self.coordinator.config_entry.entry_id}_household_load_forecast"
+        return f"{self._entry_id}_household_load_forecast"
 
     @property
     def native_value(self) -> float | None:
@@ -164,7 +159,7 @@ class InputStatusSensor(_WattomatonSensor):
     @property
     def unique_id(self) -> str:
         """Use a stable per-entry ID for the input-validation status."""
-        return f"{self.coordinator.config_entry.entry_id}_input_status"
+        return f"{self._entry_id}_input_status"
 
     @property
     def native_value(self) -> str:

@@ -12,9 +12,7 @@ from typing import Any
 
 from .prices import DirectionalTariff, PriceDataError, TariffAdjustments
 from .pv import PVSystem
-
-
-PHASES = ("L1", "L2", "L3")
+from .phase import PHASES, Phase
 
 
 @dataclass(frozen=True)
@@ -26,7 +24,7 @@ class InputConfiguration:
     currency: str
     household_load_entity: str
     battery_ac_power_entity: str
-    phase_entities: dict[str, str]
+    phase_entities: dict[Phase, str]
     tariffs: TariffAdjustments
     import_caps_w: dict[str, float]
     export_caps_w: dict[str, float]
@@ -91,22 +89,14 @@ def validate_input_configuration(data: dict[str, Any]) -> InputConfiguration:
         "pv_azimuth_degrees",
         "pv_losses_percent",
     )
-    configured_pv_values = [data.get(key) for key in pv_keys]
     if pv_entity is None:
-        if any(value is None for value in configured_pv_values):
-            raise PriceDataError(
-                "Select a PV forecast entity or provide all Open-Meteo location and PV system values"
-            )
-        latitude, longitude = configured_pv_values[:2]
-        if (
-            not _finite_number(latitude)
-            or not -90 <= latitude <= 90
-            or not _finite_number(longitude)
-            or not -180 <= longitude <= 180
-        ):
+        latitude, longitude, capacity, tilt, azimuth, losses = (
+            _required_number(data.get(key), key) for key in pv_keys
+        )
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
             raise PriceDataError("Open-Meteo PV latitude/longitude are out of range")
         try:
-            pv_system = PVSystem(*configured_pv_values[2:])
+            pv_system = PVSystem(capacity, tilt, azimuth, losses)
         except (TypeError, ValueError) as err:
             raise PriceDataError(f"Open-Meteo PV configuration is invalid: {err}") from err
 
@@ -153,3 +143,13 @@ def _optional_text(value: Any) -> str | None:
 def _finite_number(value: Any) -> bool:
     """Accept real finite numeric values and reject booleans explicitly."""
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _required_number(value: Any, label: str) -> float:
+    """Return a configured finite value or explain which assumption is absent."""
+    if not _finite_number(value):
+        raise PriceDataError(
+            "Select a PV forecast entity or provide all finite Open-Meteo values; "
+            f"{label.replace('_', ' ')} is missing or invalid"
+        )
+    return float(value)

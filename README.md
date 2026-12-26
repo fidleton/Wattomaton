@@ -37,6 +37,9 @@ start it in a terminal. Press Ctrl+C in that terminal to shut it down cleanly.
 Open `http://localhost:8123` while it is running; logs are written to
 `config/home-assistant.log`.
 
+Run Pyright from the workspace with `./.venv/bin/pyright` to check Python
+types. The devcontainer installs it with the other development dependencies.
+
 The development config mounts `custom_components` into Home Assistant's
 `config/custom_components` directory.
 

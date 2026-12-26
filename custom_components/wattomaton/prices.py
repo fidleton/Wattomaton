@@ -145,7 +145,12 @@ async def async_fetch_nordpool_prices(
             raise PriceDataError(
                 f"Nord Pool action returned malformed area data for {area!r}"
             )
-        response_intervals.extend(daily_intervals)
+        for interval in daily_intervals:
+            if not isinstance(interval, Mapping):
+                raise PriceDataError(
+                    f"Nord Pool action returned a malformed interval for {area!r}"
+                )
+            response_intervals.append(interval)
         market_date += timedelta(days=1)
 
     return normalize_nordpool_response(

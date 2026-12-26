@@ -1,6 +1,7 @@
 """Config flow for creating the single Wattomaton integration entry."""
 
 import probatio
+from typing import Any
 
 from homeassistant import config_entries
 
@@ -44,7 +45,7 @@ class WattomatonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 def _schema():
     """Build a single setup form with explicit zero-capable numeric values."""
-    fields = {
+    fields: dict[Any, Any] = {
         probatio.Optional("name", default="Wattomaton"): str,
         probatio.Required("nordpool_entry_id"): str,
         probatio.Required("nordpool_area"): str,
