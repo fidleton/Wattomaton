@@ -7,7 +7,7 @@
     "source=${localWorkspaceFolder}/dev_custom_components/wattomaton_dev_simulator,target=${containerWorkspaceFolder}/config/custom_components/wattomaton_dev_simulator,type=bind",
     "source=${localEnv:HOME}/.codex,target=/home/vscode/.codex,type=bind,consistency=cached"
   ],
-  "postCreateCommand": "python3 -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install -r requirements.txt",
+  "postCreateCommand": "python3 -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install -r requirements-dev.txt",
   "customizations": {
     "vscode": {
       "extensions": [

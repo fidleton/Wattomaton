@@ -1,0 +1,9 @@
+{
+  "include": ["custom_components", "dev_custom_components"],
+  "exclude": ["config", "tests"],
+  "pythonVersion": "3.14",
+  "pythonPlatform": "Linux",
+  "typeCheckingMode": "basic",
+  "venvPath": ".",
+  "venv": ".venv"
+}
