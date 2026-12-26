@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import math
 from typing import Any, Mapping
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 
 QUARTER_HOUR = timedelta(minutes=15)
@@ -69,6 +73,89 @@ class MarketPrice:
     spot_price_per_kwh: float
     import_price_per_kwh: float
     export_price_per_kwh: float
+
+
+async def async_fetch_nordpool_prices(
+    hass: HomeAssistant,
+    *,
+    config_entry_id: str,
+    area: str,
+    currency: str,
+    start: datetime,
+    end: datetime,
+    tariffs: TariffAdjustments,
+) -> list[MarketPrice]:
+    """Fetch every Nord Pool market date needed and normalize its response.
+
+    The action accepts market-local calendar dates while returning UTC
+    timestamps. Using HA's configured time zone to choose those dates handles
+    horizons that cross local midnight and DST changes without splitting by
+    UTC date. The action's response is requested through Home Assistant's
+    response API, then passed through the same strict normalizer as fixtures.
+    """
+    horizon_start = _require_utc(start, "horizon start")
+    horizon_end = _require_utc(end, "horizon end")
+    if horizon_start >= horizon_end:
+        raise PriceDataError("Price horizon must have positive duration")
+
+    entry = hass.config_entries.async_get_entry(config_entry_id)
+    if entry is None or entry.domain != "nordpool":
+        raise PriceDataError("Selected Nord Pool config entry is unavailable")
+    if not hass.services.has_service("nordpool", "get_prices_for_date"):
+        raise PriceDataError("Nord Pool get_prices_for_date action is unavailable")
+
+    try:
+        market_timezone = ZoneInfo(hass.config.time_zone)
+    except (ZoneInfoNotFoundError, TypeError) as err:
+        raise PriceDataError("Home Assistant time zone is unavailable") from err
+
+    # The end is exclusive, so its immediately preceding instant determines
+    # the final market date without requesting an unnecessary next-day result.
+    first_date = horizon_start.astimezone(market_timezone).date()
+    last_date = (horizon_end - timedelta(microseconds=1)).astimezone(
+        market_timezone
+    ).date()
+    response_intervals: list[Mapping[str, Any]] = []
+    market_date = first_date
+    while market_date <= last_date:
+        try:
+            date_response = await hass.services.async_call(
+                "nordpool",
+                "get_prices_for_date",
+                {
+                    "config_entry": config_entry_id,
+                    "date": market_date.isoformat(),
+                    "areas": [area],
+                    "currency": currency,
+                },
+                blocking=True,
+                return_response=True,
+            )
+        except HomeAssistantError as err:
+            raise PriceDataError(
+                f"Nord Pool action failed for {market_date.isoformat()}"
+            ) from err
+        if not isinstance(date_response, Mapping) or area not in date_response:
+            raise PriceDataError(
+                f"Nord Pool action returned no data for area {area!r} on "
+                f"{market_date.isoformat()}"
+            )
+        daily_intervals = date_response[area]
+        if not isinstance(daily_intervals, list):
+            raise PriceDataError(
+                f"Nord Pool action returned malformed area data for {area!r}"
+            )
+        response_intervals.extend(daily_intervals)
+        market_date += timedelta(days=1)
+
+    return normalize_nordpool_response(
+        {area: response_intervals},
+        area=area,
+        currency=currency,
+        start=horizon_start,
+        end=horizon_end,
+        tariffs=tariffs,
+    )
 
 
 def normalize_nordpool_response(
